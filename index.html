@@ -1698,7 +1698,7 @@ var lastSumTop="",sumTopRev=-1,sumDetKey="",sumDistRev=-1,sumWardKey="",sumTwKey
 var SUM_CARD_CACHE=typeof WeakMap!=="undefined"?new WeakMap():null;
 function sumCardMemo(it){
   if(!SUM_CARD_CACHE)return sumCard(it);
-  var key=(canW?1:0)+"|"+(sxOpen[it.id]?1:0)+"|"+(galOpen[it.id+"|sxg"]?1:0)+"|"+(galOpen[it.id+"|sxv"]?1:0)+"|"+(galOpen[it.id+"|sxh"]?1:0);
+  var key=(canW?1:0)+"|"+(sxOpen[it.id]?1:0)+"|"+curSeg(it)+"|"+(galOpen[it.id+"|"+curSeg(it)]?1:0);
   var rec=SUM_CARD_CACHE.get(it);
   if(rec&&rec.k===key)return rec.h;
   var html=sumCard(it);
@@ -1754,8 +1754,7 @@ function sumCard(it){
   if(note)h+='<dt>Ghi chú</dt><dd>'+(esc(note).replace(/\n/g,"<br>"))+'</dd>';
   h+='</dl>';
   if(cf)h+='<details data-cf="'+esc(it.id)+'"><summary>Checklist (theo form)</summary><pre>Đang tải…</pre></details>';
-  var pg=[["g","Ảnh gốc"],["v","Ảnh đi xem"],["h","Ảnh hư hỏng"]].map(function(x){var arr=segArr(it,x[0]);return arr.length?'<div class="sxp"><p class="sxpt '+x[0]+'">'+x[1]+' <b>'+arr.length+'</b></p>'+galH(arr,it.id+"|sx"+x[0])+'</div>':''}).join("");
-  if(pg)h+='<div class="sxpw">'+pg+'</div>';
+  h+='<div class="sxpw">'+realPh(it)+'</div>';
   h+='<div class="row acts">';
   if(tel(it.ph))h+=mw(mb("tel","tel","Gọi chủ","chu"),"chu",ctc("chủ",it.ph));
   if(tel(it.sp))h+=mw(mb("tel","tel","Gọi sale","sale"),"sale",ctc("sale",it.sp));
@@ -1845,6 +1844,7 @@ function renderSumDet0(){
 function cfLoad(d){var pre=d.querySelector("pre");if(!pre||pre.dataset.ok)return;
   ckGet(d.dataset.cf).then(function(c){pre.textContent=ckForm(c)||"Chưa có nội dung.";pre.dataset.ok=1},function(){pre.textContent="Không tải được. Đóng rồi mở lại để thử lại."})}
 function sumClick(e){
+  var sg=e.target.closest("[data-seg]");if(sg){var rp=sg.closest(".rph"),ri=rp&&findItem(rp.dataset.id);if(ri){realSeg[ri.id]=sg.dataset.seg;var pn=rp.parentNode;rp.outerHTML=realPh(ri);sweepImgs(pn)}return}
   var tpb=e.target.closest(".tp[data-id]");if(tpb){openDv(tpb.dataset.id);return}
   var gm=e.target.closest("[data-gmore]");if(gm){var gl=gm.parentElement,gid=gm.dataset.gk,go=gl.classList.toggle("open");if(go)galOpen[gid]=1;else delete galOpen[gid];gm.setAttribute("aria-expanded",go);return}
   var pi=e.target.closest(".ph img");if(pi){openLb(pi);return}
