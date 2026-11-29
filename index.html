@@ -1377,7 +1377,7 @@ $("pv").onclick=function(e){
 function stars(n){n=Math.round(+n||0);return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n)}
 function curSeg(it){var c=realSeg[it.id];if(!c)c=["g","v","h"].filter(function(k){return segArr(it,k).length})[0]||"g";return c}
 /* Danh sách / Yêu thích: hiện thanh 3 mục ảnh (gốc, đi xem, hư hỏng) như tab Thực tế khi căn có ít nhất một ảnh ở một trong ba mục */
-function dvSegOn(it){return (tab==="list"||tab==="fav")&&(segArr(it,"g").length+segArr(it,"v").length+segArr(it,"h").length)>0}
+function dvSegOn(it){return (tab==="list"||tab==="fav"||tab==="sum")&&(segArr(it,"g").length+segArr(it,"v").length+segArr(it,"h").length)>0}
 function dvHead(it){
   var k=it.st||"new",real=tab==="real"||dvSegOn(it),cur=real?curSeg(it):"g",im=real?segArr(it,cur):(it.im||[]),h="";
   var msg=segMsg(cur);
@@ -1717,7 +1717,7 @@ function renderSum(){
   if(!rated.length)h+='<p class="pm">Chưa có căn nào được chấm điểm.</p>';
   else{
     top.forEach(function(it,i){
-      h+='<div class="tp" data-id="'+esc(it.id)+'" role="button" tabindex="0" title="Xem trong danh sách"><span class="m">'+med[i]+'</span><div class="nm"><b>'+esc(it.n)+'</b><span>'+esc((it.d||it.w)?wkey(it):"—")+(it.p!=null?" · "+fmt(it.p)+" triệu":"")+'</span></div><span class="sc">'+it.rt+'</span></div>'});
+      h+='<div class="tp" data-id="'+esc(it.id)+'" role="button" tabindex="0" title="Xem chi tiết"><span class="m">'+med[i]+'</span><div class="nm"><b>'+esc(it.n)+'</b><span>'+esc((it.d||it.w)?wkey(it):"—")+(it.p!=null?" · "+fmt(it.p)+" triệu":"")+'</span></div><span class="sc">'+it.rt+'</span></div>'});
   }
   h+=areaSumH();
   if(h!==lastSumTop){lastSumTop=h;el.innerHTML=h}
@@ -1845,7 +1845,7 @@ function renderSumDet0(){
 function cfLoad(d){var pre=d.querySelector("pre");if(!pre||pre.dataset.ok)return;
   ckGet(d.dataset.cf).then(function(c){pre.textContent=ckForm(c)||"Chưa có nội dung.";pre.dataset.ok=1},function(){pre.textContent="Không tải được. Đóng rồi mở lại để thử lại."})}
 function sumClick(e){
-  var tpb=e.target.closest(".tp[data-id]");if(tpb){showInList(tpb.dataset.id);return}
+  var tpb=e.target.closest(".tp[data-id]");if(tpb){openDv(tpb.dataset.id);return}
   var gm=e.target.closest("[data-gmore]");if(gm){var gl=gm.parentElement,gid=gm.dataset.gk,go=gl.classList.toggle("open");if(go)galOpen[gid]=1;else delete galOpen[gid];gm.setAttribute("aria-expanded",go);return}
   var pi=e.target.closest(".ph img");if(pi){openLb(pi);return}
   if(e.target.closest("[data-smore]")){sumLim+=SPAGE;renderSumDet();return}
