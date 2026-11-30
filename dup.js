@@ -1908,9 +1908,30 @@ function dinoWorkerMain(){
       if(dev!=="webgpu")return;
       function chk(){return infer([testImg()],false)}
       return chk().catch(function(){return degrade().then(chk)}).catch(function(){return wasm()})})}
+  var SCW=null,PS={},PSO=[],PS_CAP=480;
+  function scoreMsg(m){
+    try{
+      if(!SCW)SCW=makeScorer(m.dim||384);
+      var ad=m.add||[],pr=m.pairs||[],out=[],k,w,pa,pb,r0,s0,t0=performance.now(),t1,mx=0,sp=0;
+      for(k=0;k<ad.length;k++){
+        w=ad[k][0];
+        if(PS[w]===undefined){PSO.push(w);while(PSO.length>PS_CAP)delete PS[PSO.shift()]}
+        PS[w]=ad[k][1]}
+      for(k=0;k<pr.length;k++){
+        pa=PS[pr[k][0]];pb=PS[pr[k][1]];
+        if(!pa||!pb){out.push(null);continue}
+        t1=performance.now();
+        r0=SCW.patchMaxSim(pa,pb);s0=null;
+        if(SCW.spNeeded(r0)){sp++;s0=SCW.spatialVerify(pa,pb,true)}
+        t1=performance.now()-t1;if(t1>mx)mx=t1;
+        out.push({pr:r0,sv:s0})}
+      say({t:"scored",id:m.id,v:out,ms:Math.round(performance.now()-t0),mx:Math.round(mx),sp:sp})
+    }catch(err){say({t:"err",id:m.id,msg:String(err&&err.message||err)})}}
   self.onmessage=function(e){
     var m=e.data||{};
     if(m.t==="init")init(m.cfg).then(function(){say({t:"ready",dev:dev,dt:dt})},function(err){say({t:"initerr",msg:String(err&&err.message||err)})});
+    else if(m.t==="score")scoreMsg(m);
+    else if(m.t==="clr"){PS={};PSO=[]}
     else if(m.t==="run")safe(m.px,!!m.pt,m.boxes||null).then(function(v){
       var tr=[];
       function pushTr(b){if(b&&b.byteLength&&tr.indexOf(b)<0)tr.push(b)}
@@ -1919,22 +1940,22 @@ function dinoWorkerMain(){
       say({t:"res",id:m.id,v:v},tr);
     },function(err){say({t:"err",id:m.id,msg:String(err&&err.message||err)})})}}
 function failPend(e){var p=DW.pend;DW.pend={};Object.keys(p).forEach(function(k){p[k].bad(e)})}
-function killWorker(){if(DW.w){try{DW.w.terminate()}catch(e){}DW.w=null}if(DW.revoke){DW.revoke();DW.revoke=null}else if(DW.url){try{URL.revokeObjectURL(DW.url)}catch(e){}DW.url=""}}
+function killWorker(){DW.sent={};if(DW.w){try{DW.w.terminate()}catch(e){}DW.w=null}if(DW.revoke){DW.revoke();DW.revoke=null}else if(DW.url){try{URL.revokeObjectURL(DW.url)}catch(e){}DW.url=""}}
 function onWorkerMsg(e){
   var m=e.data||{},p=DW.pend[m.id];
   if(!p)return;
   delete DW.pend[m.id];
-  if(m.t==="res")p.ok(m.v);else p.bad(new Error(m.msg||"lỗi suy luận"))}
+  if(m.t==="res"||m.t==="scored")p.ok(m.v,m);else p.bad(new Error(m.msg||"lỗi suy luận"))}
 function onWorkerErr(e){failPend(new Error(e&&e.message||"worker lỗi"));killWorker();DINO.p=null;DINO.err="worker lỗi: "+(e&&e.message||"")}
 function loadWorker(){
   return new Promise(function(ok,bad){
     var w,done=false,url="";
     function revokeUrl(){if(DW.url===url)DW.url="";if(DW.revoke===revokeUrl)DW.revoke=null;if(url){try{URL.revokeObjectURL(url)}catch(e){}url=""}}
-    try{url=URL.createObjectURL(new Blob(["("+dinoWorkerMain.toString()+")()"],{type:"text/javascript"}));DW.url=url;DW.revoke=revokeUrl;w=new Worker(url)}catch(e){revokeUrl();bad(e);return}
+    try{url=URL.createObjectURL(new Blob([makeScorer.toString()+";\n("+dinoWorkerMain.toString()+")()"],{type:"text/javascript"}));DW.url=url;DW.revoke=revokeUrl;w=new Worker(url)}catch(e){revokeUrl();bad(e);return}
     w.onmessage=function(e){
       var m=e.data||{};
       if(m.t==="prog"&&!(scanning&&stopFlag))msg("Đang tải DINOv3… "+m.p+"%");
-      else if(m.t==="ready"){done=true;revokeUrl();DW.w=w;DW.dev=m.dev+(m.dt?"-"+m.dt:"");DW.gpu=m.dev==="webgpu";w.onmessage=onWorkerMsg;w.onerror=onWorkerErr;ok(w)}
+      else if(m.t==="ready"){done=true;revokeUrl();DW.w=w;DW.sent={};DW.dev=m.dev+(m.dt?"-"+m.dt:"");DW.gpu=m.dev==="webgpu";w.onmessage=onWorkerMsg;w.onerror=onWorkerErr;ok(w)}
       else if(m.t==="initerr"){done=true;revokeUrl();try{w.terminate()}catch(_){}bad(new Error(m.msg))}};
     w.onerror=function(e){if(done)return;done=true;revokeUrl();try{w.terminate()}catch(_){}bad(new Error(e&&e.message||"worker lỗi"))};
     w.postMessage({t:"init",cfg:{lib:DINO_LIB,id:DINO_ID,S:DS,gpu:DINO_GPU,f16:F16,localBase:new URL(DINO_LOCAL,location.href).href,nocache:IS_APK}})})}
@@ -2273,20 +2294,6 @@ function putSmMmRes(s,val){
     while(smMmOrder.length>SM_MM_CAP){var old=smMmOrder.shift();delete smMmPairRes[old]}
   }
   smMmPairRes[s]=val}
-var ptBufCap=0,ptBufA=null,ptBufB=null,ptVecCap=0,ptMaxA=null,ptMaxB=null,ptBgA=null,ptBgB=null;
-function ensurePtBuf(na,nb){
-  var needV=Math.max(256,na,nb);
-  if(needV>ptVecCap){
-    ptVecCap=needV;
-    ptMaxA=new Float32Array(needV);ptMaxB=new Float32Array(needV);
-    ptBgA=new Float32Array(needV);ptBgB=new Float32Array(needV);
-  }
-  var needD=needV*DIM;
-  if(needD>ptBufCap){
-    ptBufCap=needD;
-    ptBufA=new Float32Array(needD);ptBufB=new Float32Array(needD);
-  }
-}
 function putPtCache(s,val){
   if(ptCache[s]===undefined){
     ptOrder.push(s);
@@ -2303,6 +2310,24 @@ function putMcCache(s,val){
    Không lưu token Patch (quá nặng). Khóa theo CACHE_KEY (độ phân giải/độ chính xác) + ALGO_VER; danh sách cặp thô còn có chữ ký tập ảnh nên tự bỏ khi ảnh đổi. ===== */
 /* Đo các bước tính nặng (chỉ ghi khi một lượt chạy liền >=40 ms) để Dbg báo đúng chỗ gây đứng giao diện */
 var PERF={};
+/* Nhường luồng chính: scheduler.yield (Chrome 129+) rồi mới tới setTimeout; eachChunked chạy vòng lặp theo lát thời gian nhỏ */
+function yieldMain(){
+  if(typeof scheduler!=="undefined"&&scheduler&&typeof scheduler.yield==="function")return scheduler.yield();
+  return new Promise(function(ok){setTimeout(ok,0)})}
+function eachChunked(arr,fn,budget){
+  var i=0,B=budget||8;
+  return new Promise(function(ok,bad){
+    function step(){
+      try{
+        var t=performance.now();
+        while(i<arr.length){
+          fn(arr[i++]);
+          if(i<arr.length&&performance.now()-t>=B){yieldMain().then(step,bad);return}
+        }
+        ok();
+      }catch(e){bad(e)}
+    }
+    step()})}
 function pf(name,ms){if(!(ms>=40))return;var o=PERF[name]||(PERF[name]={n:0,sum:0,max:0});o.n++;o.sum+=ms;if(ms>o.max)o.max=Math.round(ms)}
 var SMP_V=1,smpPK="",smpP=null,smpRaw=null,smpRawOf=null,smpT=0,smpBusy=false,smpMcSent={},smpCur={n:0,sv:""},smpPullP=null,smpPullAt=0,smpPullSV="",smpSyncBusy=false,smpLog={pull:null,push:null,srvTotal:null,pulled:0,pushed:0};
 function smpKey(){return "dsm1_"+CACHE_KEY}
@@ -2525,6 +2550,23 @@ function smpResync(mode){
     smpSaveSoon();
     return r
   },function(e){return{ok:false,msg:"Không đồng bộ được: "+(e&&e.message||e)}})}
+/* makeScorer: patchMaxSim + spatialVerify + spNeeded gói trong một hàm không phụ thuộc biến ngoài.
+   Luồng chính dùng trực tiếp (dự phòng); worker nhận nguyên mã qua makeScorer.toString() nên chỉ có MỘT bản mã. */
+function makeScorer(DIM){
+var ptBufCap=0,ptBufA=null,ptBufB=null,ptVecCap=0,ptMaxA=null,ptMaxB=null,ptBgA=null,ptBgB=null;
+function ensurePtBuf(na,nb){
+  var needV=Math.max(256,na,nb);
+  if(needV>ptVecCap){
+    ptVecCap=needV;
+    ptMaxA=new Float32Array(needV);ptMaxB=new Float32Array(needV);
+    ptBgA=new Float32Array(needV);ptBgB=new Float32Array(needV);
+  }
+  var needD=needV*DIM;
+  if(needD>ptBufCap){
+    ptBufCap=needD;
+    ptBufA=new Float32Array(needD);ptBufB=new Float32Array(needD);
+  }
+}
 function patchMaxSim(pa,pb){
   var na=pa.n,nb=pb.n,qa=pa.q,qb=pb.q,sa=pa.sc,sb=pb.sc,wa=pa.wt,wb=pb.wt,D=DIM;
   ensurePtBuf(na,nb);
@@ -2702,6 +2744,31 @@ function spatialVerify(pa,pb,preUnpacked){
   res.cov=Math.min(Object.keys(cA).length,Object.keys(cB).length)/16;
   res.sx=bsx;res.sy=bsy;
   return res}
+return{patchMaxSim:patchMaxSim,spatialVerify:spatialVerify,spNeeded:spNeeded}}
+var SCR=null,PT_WID=0,WS={calls:0,pairs:0,ms:0,mx:0,rt:0,rtMx:0,sp:0,sent:0,fb:0,miss:0,err:0,last:""};   /* số đo chấm điểm trong worker, đọc qua Dup.wstat() */
+function scr(){return SCR||(SCR=makeScorer(DIM))}
+function patchMaxSim(pa,pb){return scr().patchMaxSim(pa,pb)}
+function spatialVerify(pa,pb,pre){return scr().spatialVerify(pa,pb,pre)}
+function spNeeded(pr,ts){return scr().spNeeded(pr,ts)}
+/* Gửi các cặp token patch sang worker để chấm điểm. Mỗi token chỉ gửi một lần (nhận dạng bằng wid); worker thiếu dữ liệu thì trả null để luồng chính tự chấm. */
+function workerScore(list){
+  return new Promise(function(ok,bad){
+    if(!DW.w){bad(new Error("không có worker"));return}
+    var sent=DW.sent||(DW.sent={}),add=[],pairs=[],i,j,pt,ids;
+    for(i=0;i<list.length;i++){
+      ids=[];
+      for(j=0;j<2;j++){pt=list[i][j];if(!pt.wid)pt.wid=++PT_WID;if(!sent[pt.wid]){sent[pt.wid]=1;add.push([pt.wid,pt])}ids.push(pt.wid)}
+      pairs.push(ids)}
+    var id=++DW.seq,t0=performance.now();
+    DW.pend[id]={ok:function(v,m){
+      var k,rt=performance.now()-t0;
+      WS.calls++;WS.pairs+=pairs.length;WS.sent+=add.length;WS.rt+=rt;if(rt>WS.rtMx)WS.rtMx=Math.round(rt);
+      if(m){WS.ms+=m.ms||0;if((m.mx||0)>WS.mx)WS.mx=m.mx;WS.sp+=m.sp||0}
+      for(k=0;k<v.length;k++)if(!v[k]){WS.miss++;delete sent[pairs[k][0]];delete sent[pairs[k][1]]}
+      ok(v)},bad:function(e){WS.err++;WS.last=String(e&&e.message||e).slice(0,120);DW.sent={};bad(e)}};
+    try{DW.w.postMessage({t:"score",id:id,dim:DIM,add:add,pairs:pairs})}catch(e){delete DW.pend[id];WS.err++;WS.last=String(e&&e.message||e).slice(0,120);DW.sent={};bad(e)}})}
+function wstat(){return{calls:WS.calls,pairs:WS.pairs,fb:WS.fb,miss:WS.miss,err:WS.err,last:WS.last,sent:WS.sent,sp:WS.sp,mx:WS.mx,rtMx:WS.rtMx,
+  avg:WS.pairs?+(WS.ms/WS.pairs).toFixed(1):0,rtAvg:WS.calls?Math.round(WS.rt/WS.calls):0}}
 function buildOwnerMap(workPairs){
   var own={};
   function reg(s,id){if(!s||!id)return;(own[s]||(own[s]={}))[id]=1}
@@ -2968,8 +3035,22 @@ function verifyGrayZonePairs(list,isScan,thOv,opts){
       });
       if(cur.length)batches.push(cur);
       var bi=0;
+      function preScore(bp,pre){
+        if(!(canDino&&wantPt&&DW.w))return Promise.resolve();
+        var gi=0,G=6;
+        function next(){
+          if(isAborted(isScan)||!DW.w||gi>=bp.length)return Promise.resolve();
+          var grp=bp.slice(gi,gi+G),keys=[],list=[];gi+=G;
+          grp.forEach(function(r){var pa=ptCache[r.x],pb=ptCache[r.y];if(pa&&pb){keys.push(canonPairKey(r.a.id,r.b.id,r.x,r.y));list.push([pa,pb])}});
+          if(!list.length)return next();
+          return workerScore(list).then(function(out){
+            out.forEach(function(o,i){if(o)pre[keys[i]]=o});
+            if((isScan||smRunning)&&!stopFlag)msg("Đang so Patch MaxSim + Spatial + CSLS ("+(doneN+Math.min(gi,bp.length))+"/"+extractPairs.length+" cặp)…");
+            return next()
+          },function(){return Promise.resolve()})}
+        return next()}
       function scoreBatch(bp){
-        var wi=0;
+        var wi=0,pre={};
         function chunk(){
           if(isAborted(isScan))return Promise.resolve(false);
           var t0=Date.now();
@@ -2979,7 +3060,7 @@ function verifyGrayZonePairs(list,isScan,thOv,opts){
               var pr0=null,sv0=null,mc0=null;
               if(wantPt){
                 var pa=ptCache[r.x],pb=ptCache[r.y];
-                if(pa&&pb){var rk0=canonPairKey(r.a.id,r.b.id,r.x,r.y);pr0=patchMaxSim(pa,pb);ptResults[rk0]=pr0;if(spNeeded(pr0,ts)){sv0=spatialVerify(pa,pb,true);if(sv0)spResults[rk0]=sv0}}
+                if(pa&&pb){var rk0=canonPairKey(r.a.id,r.b.id,r.x,r.y),pw=pre[rk0];if(pw){pr0=pw.pr;sv0=pw.sv}else{WS.fb++;pr0=patchMaxSim(pa,pb);if(spNeeded(pr0,ts))sv0=spatialVerify(pa,pb,true)}ptResults[rk0]=pr0;if(sv0)spResults[rk0]=sv0}
               }
               if(wantMc){
                 var ma0=mcCache[r.x],mb0=mcCache[r.y];
@@ -2987,15 +3068,15 @@ function verifyGrayZonePairs(list,isScan,thOv,opts){
               }
               if(pr0||mc0!==null)putSmMmRes(mmResKey(r.x,r.y),{pt:pr0,sv:sv0,mc:mc0});
             }
-            if(canDino&&wantPt&&wi<bp.length&&(Date.now()-t0>=24)){
+            if(canDino&&wantPt&&wi<bp.length&&(Date.now()-t0>=10)){
               pf("patchScore",Date.now()-t0);
               if((isScan||smRunning)&&!stopFlag)msg("Đang so Patch MaxSim + Spatial + CSLS ("+doneN+"/"+extractPairs.length+" cặp)…");
-              return new Promise(function(ok){setTimeout(ok,0)}).then(chunk);
+              return yieldMain().then(chunk);
             }
           }
           return Promise.resolve(true);
         }
-        return chunk();
+        return preScore(bp,pre).then(chunk);
       }
       function runBatch(){
         if(isAborted(isScan))return Promise.resolve(false);
@@ -3011,15 +3092,15 @@ function verifyGrayZonePairs(list,isScan,thOv,opts){
           };
           ext=Promise.all(spawnW(w));
         }else ext=Promise.resolve();
-        return ext.then(function(){return scoreBatch(bp)}).then(function(ok){return ok?runBatch():false});
+        return ext.then(yieldMain).then(function(){return scoreBatch(bp)}).then(function(ok){return ok?runBatch():false});
       }
       if(!canDino&&(isScan||smRunning)&&!stopFlag&&extractPairs.length)msg("Đang xác minh CSLS ("+extractPairs.length+" cặp vùng xám)…");
-      return runBatch().then(function(ok){
+      return runBatch().then(function(ok){return yieldMain().then(function(){return ok})}).then(function(ok){
         if(!ok||isAborted(isScan))return list;
         var rMc=(canDino&&wantMc)?buildVecHubMap(urls,mcCache,ownerMap,5):null;
         var rPt=(canDino&&wantPt)?buildPtHubMap(workPairs,ptResults):null;
         var kept=[];
-        list.forEach(function(r){
+        return eachChunked(list,function(r){
           var rk=canonPairKey(r.a.id,r.b.id,r.x,r.y),hk=hkOf(r.a.id,r.b.id);
           if(!workMap[rk]){bumpVis(hk,0,false,1,r.n,0,0);kept.push(r);return}
           var cm=smMmPairRes[mmResKey(r.x,r.y)];
@@ -3047,11 +3128,12 @@ function verifyGrayZonePairs(list,isScan,thOv,opts){
           }
           bumpVis(hk,1,ev.hasVis,1,ev.ens,ev.visStrong?1:0,0);
           kept.push(r);
+        },8).then(function(){
+          var cutN=SM.mmCut;
+          var finalOut=smartFilter(kept,thOv,opts.preSrc,tMap,true);
+          finalOut.rej=cutN;
+          return finalOut;
         });
-        var cutN=SM.mmCut;
-        var finalOut=smartFilter(kept,thOv,opts.preSrc,tMap,true);
-        finalOut.rej=cutN;
-        return finalOut;
       });
     });
   });
@@ -3389,7 +3471,7 @@ function init(nt){
       var q=DW.q;DW.dev="";DW.gpu=false;DW.q=[];DW.busy=false;
       q.forEach(function(x){try{x.bad(new Error("Cấu hình mô hình đã thay đổi"))}catch(e){}});
       if(DW.tm){clearTimeout(DW.tm);DW.tm=0}
-      mcCache={};mcOrder=[];ptCache={};ptOrder=[];
+      mcCache={};mcOrder=[];ptCache={};ptOrder=[];DW.sent={};if(DW.w){try{DW.w.postMessage({t:"clr"})}catch(e){}}
       smMmPairRes={};smMmOrder=[];smRawCache=null;
     }
     if(newEng.mm!==MM_MODE){smMmPairRes={};smMmOrder=[]}
@@ -4552,7 +4634,7 @@ function resyncDup(mode){
       return r})
   },function(e){return{ok:false,msg:"Không kết nối được máy chủ: "+(e&&e.message||e)}})
 }
-window.Dup={v:KV,perf:function(){var o={};Object.keys(PERF).forEach(function(k){o[k]={n:PERF[k].n,max:PERF[k].max,avg:Math.round(PERF[k].sum/PERF[k].n)}});return o},mmState:smpState,mmResync:smpResync,retire:function(){return retList().map(function(x){return x.c})},ignStat:function(){return ignStat()},smart:function(){loadImgMode();var s=smartCalc();return{th:TH,ts:s.ts,mid:s.mid,tl:s.tl,strong:s.strong,algo:ALGO_VER,mm:MM_MODE,cal:s.cal,kept:s.kept,cut:s.cut,dedupCut:s.dedupCut,ctxCut:s.ctxCut,mmChecked:s.mmChecked,mmCut:s.mmCut,mmBoost:s.mmBoost,spChecked:s.spChecked,spCut:s.spCut,spSave:s.spSave,clusters:lastGraph?lastGraph.stats.clusterCount:0}},clusters:function(customImgPairs,customItems){if(customItems)items=customItems;else if(N())items=N().items();if(customImgPairs){imgPairs=customImgPairs}var r=build();return r.graph},sortAdjacent:function(list,customImgPairs){if(customImgPairs)imgPairs=customImgPairs;var srcList=list||(N()?N().items():items);if(!items.length&&srcList.length)items=srcList;var r=build();return sortHousesAdjacent(srcList,r.graph)},analyze:analyzeThresholds,keys:function(){return{h:CACHE_KEY,p:PM_KEY}},cached:function(){return cacheLoaded?Object.keys(cache).length:-1},dino:function(){
+window.Dup={v:KV,wstat:wstat,perf:function(){var o={};Object.keys(PERF).forEach(function(k){o[k]={n:PERF[k].n,max:PERF[k].max,avg:Math.round(PERF[k].sum/PERF[k].n)}});return o},mmState:smpState,mmResync:smpResync,retire:function(){return retList().map(function(x){return x.c})},ignStat:function(){return ignStat()},smart:function(){loadImgMode();var s=smartCalc();return{th:TH,ts:s.ts,mid:s.mid,tl:s.tl,strong:s.strong,algo:ALGO_VER,mm:MM_MODE,cal:s.cal,kept:s.kept,cut:s.cut,dedupCut:s.dedupCut,ctxCut:s.ctxCut,mmChecked:s.mmChecked,mmCut:s.mmCut,mmBoost:s.mmBoost,spChecked:s.spChecked,spCut:s.spCut,spSave:s.spSave,clusters:lastGraph?lastGraph.stats.clusterCount:0}},clusters:function(customImgPairs,customItems){if(customItems)items=customItems;else if(N())items=N().items();if(customImgPairs){imgPairs=customImgPairs}var r=build();return r.graph},sortAdjacent:function(list,customImgPairs){if(customImgPairs)imgPairs=customImgPairs;var srcList=list||(N()?N().items():items);if(!items.length&&srcList.length)items=srcList;var r=build();return sortHousesAdjacent(srcList,r.graph)},analyze:analyzeThresholds,keys:function(){return{h:CACHE_KEY,p:PM_KEY}},cached:function(){return cacheLoaded?Object.keys(cache).length:-1},dino:function(){
     if(DW.w)return"worker/"+DW.dev+" x"+BN+" res"+DS;
     if(DINO.m)return"main/wasm x"+BN+" res"+DS;
     if(DINO.p)return"đang tải";

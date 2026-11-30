@@ -349,6 +349,17 @@ function chkPerf(add){
   try{
     var pfo=window.Dup&&typeof window.Dup.perf==="function"?window.Dup.perf():null,pk=pfo?Object.keys(pfo):[];
     if(pk.length)add("info",g,"Bước nặng của Kiểm tra trùng: "+pk.map(function(k){return k+" ×"+pfo[k].n+" · tối đa "+pfo[k].max+" ms · TB "+pfo[k].avg+" ms"}).join(" | "))
+  }catch(e){}
+  /* Chấm điểm Patch MaxSim + Spatial trong worker: dup.js tự đếm (Dup.wstat). Worker đo thời gian tính thật, luồng chính đo khứ hồi; "luồng chính" = cặp phải chấm tại chỗ (dự phòng) */
+  try{
+    if(!(window.Dup&&typeof window.Dup.wstat==="function")){
+      add("info",g,"Chấm điểm trong worker: dup.js trên máy này chưa có Dup.wstat (bản cũ hoặc PWA còn cache cũ): cập nhật dup.js, tăng phiên bản sw.js rồi mở lại app 2 lần","DUP_OLD_WSTAT")}
+    else{
+      var ws=window.Dup.wstat(),tot=ws.pairs+ws.fb;
+      if(!tot&&!ws.err)add("info",g,"Chấm điểm trong worker: chưa có lượt nào từ lúc mở trang (chưa chạy Kiểm tra trùng hoặc Quét thông minh vùng xám)");
+      else{
+        var line=ws.pairs+" cặp trong worker ("+ws.calls+" lượt"+(ws.pairs?" · tính TB "+ws.avg+" ms/cặp · cặp chậm nhất "+ws.mx+" ms · khứ hồi TB "+ws.rtAvg+" ms, tối đa "+ws.rtMx+" ms · Spatial "+ws.sp+" lần · gửi "+ws.sent+" token":"")+") · "+ws.fb+" cặp chấm trên luồng chính (dự phòng)"+(ws.miss?" · worker thiếu dữ liệu "+ws.miss+" cặp":"")+(ws.err?" · lỗi "+ws.err+(ws.last?": "+ws.last:""):"");
+        add(ws.err?"warn":(ws.fb&&ws.pairs?"warn":"info"),g,"Chấm điểm trong worker: "+line)}}
   }catch(e){}}
 function mb(n){return (n/1048576).toFixed(n>=104857600?0:1)+" MB"}
 function chkEnv(add){
