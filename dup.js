@@ -1631,6 +1631,16 @@ function stepCmpZoom(side,dir){
   zoomCmp.act=side;
   var k={};k[side]=dir>0?"next":"prev";
   renderCmpZoom(k)}
+/* Đo thời gian các thao tác duyệt ảnh (ghi vào PERF khi ≥30 ms) để báo cáo của Dbg chỉ đúng thao tác nặng; không đổi hành vi */
+function tw(name,fn){return function(){var t=performance.now();try{return fn.apply(this,arguments)}finally{pf(name,Math.round(performance.now()-t),30)}}}
+renderCmpZoom=tw("zoomRender",renderCmpZoom);
+openCmpZoom=tw("zoomOpen",openCmpZoom);
+openZoom=tw("zoomOpenM",openZoom);
+stepCmpZoom=tw("zoomStep",stepCmpZoom);
+stageShow=tw("zoomStage",stageShow);
+zNear=tw("zoomNear",zNear);
+imgCmpH=tw("imgCmpH",imgCmpH);
+warmPair=tw("warmPair",warmPair);
 function zJump(i){
   var z=zoomCmp,o=z&&viewList[z.idx],m=o&&o.img[i];if(!m)return;
   var a=idxOf(z.imgsA,m.x),b=idxOf(z.imgsB,m.y);if(a<0||b<0)return;
@@ -3925,6 +3935,7 @@ function init(nt){
       if(g.open){box.innerHTML=imgCmpH(o,i);markImgs(box);box.hidden=false;box.classList.remove("dpopen");void box.offsetWidth;box.classList.add("dpopen");warmPair(o)}
       else box.hidden=true}
   }
+  smImgToggle=tw("smImgToggle",smImgToggle);
   function quickRefilterPairs(th){
     if(!smRawCache||!smRawCache.list)return;
     var snap=smSnap();
