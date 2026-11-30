@@ -1119,6 +1119,47 @@ function clusterCardsH(graph){
   return h;
 }
 /* Đo thời gian render() vào PERF (xem Dup.perf().render / .buildMiss) để biết có phải nguồn treo giao diện không */
+/* Cập nhật danh sách cặp theo từng thẻ thay vì ghi lại toàn bộ innerHTML: thẻ nào không đổi thì giữ nguyên DOM (không tạo lại <img>,
+   không giải mã/vẽ lại ảnh). Mỗi "đơn vị" = tiêu đề cụm (nếu có) + thẻ cặp. Khóa so sánh (sig) là HTML dựng với chỉ số idx thay bằng dấu
+   mốc nên không phụ thuộc vị trí trong viewList; nếu idx đổi thì chỉ sửa lại các thuộc tính chứa idx trên DOM cũ.
+   An toàn: chỉ dùng lại thẻ khi DOM của nó chưa bị code khác sửa trực tiếp (so ảnh chụp outerHTML, bỏ qua class dpl/dpl0 của ảnh);
+   khác thì dựng lại thẻ đó như cũ. Nếu #dupl bị đổi bên ngoài thì dựng lại toàn bộ. */
+var IDXM="@@IDX@@",listState=null;
+function domSnap(n){return n.nodeType===1?n.outerHTML.replace(/ class="(?:dpl dpl0|dpl0 dpl|dpl|dpl0)"/g,""):String(n.textContent)}
+function nodesFromHtml(h){var t=document.createElement("template");t.innerHTML=h;return Array.prototype.slice.call(t.content.childNodes)}
+function syncAttrs(o,n){
+  if(!o||!n||o.nodeType!==1||n.nodeType!==1)return;
+  var a=n.attributes,i;
+  for(i=0;i<a.length;i++)if(o.getAttribute(a[i].name)!==a[i].value)o.setAttribute(a[i].name,a[i].value);
+  var oc=o.childNodes,nc=n.childNodes,m=Math.min(oc.length,nc.length);
+  for(i=0;i<m;i++)syncAttrs(oc[i],nc[i])}
+function patchList(el,units){
+  var old=listState&&listState.host===el?listState.units:null,ok=!!old,i,j,flat=[];
+  if(ok){
+    old.forEach(function(u){u.nodes.forEach(function(n){flat.push(n)})});
+    ok=flat.length===el.childNodes.length;
+    for(i=0;ok&&i<flat.length;i++)if(flat[i]!==el.childNodes[i])ok=false}
+  if(!ok){
+    el.textContent="";
+    var fr=document.createDocumentFragment();
+    units.forEach(function(u){u.nodes=nodesFromHtml(u.html);u.snap=null;u.nodes.forEach(function(n){fr.appendChild(n)})});
+    el.appendChild(fr);listState={host:el,units:units};return}
+  var pool={},keep=new Set();
+  old.forEach(function(u){(pool[u.sig]=pool[u.sig]||[]).push(u)});
+  units.forEach(function(u){
+    var q=pool[u.sig],c=q&&q.length?q.shift():null,clean=!!c;
+    if(c)for(j=0;j<c.nodes.length;j++)if(!c.snap||domSnap(c.nodes[j])!==c.snap[j]){clean=false;break}
+    if(c&&clean){
+      u.nodes=c.nodes;u.snap=c.snap;
+      if(c.idx!==u.idx){var fresh=nodesFromHtml(u.html);for(j=0;j<u.nodes.length;j++)syncAttrs(u.nodes[j],fresh[j]);u.snap=u.nodes.map(domSnap)}
+    }else{u.nodes=nodesFromHtml(u.html);u.snap=null}
+    u.nodes.forEach(function(n){keep.add(n)})});
+  flat.forEach(function(n){if(!keep.has(n)&&n.parentNode===el)el.removeChild(n)});
+  var cur=el.firstChild;
+  units.forEach(function(u){u.nodes.forEach(function(n){if(n===cur)cur=cur.nextSibling;else el.insertBefore(n,cur)})});
+  listState={host:el,units:units}}
+/* sau afterRender (markImgs đã thêm class cho ảnh): chụp lại DOM của các thẻ mới để lần sau biết thẻ có bị sửa trực tiếp không */
+function snapList(){if(listState)listState.units.forEach(function(u){if(!u.snap)u.snap=u.nodes.map(domSnap)})}
 function render(){var t=performance.now();try{return renderRaw()}finally{pf("render",Math.round(performance.now()-t))}}
 function renderRaw(){
   var r=build(),list=showOne?r.strong.concat(r.weak):r.strong,el=G("dupl"),n=r.nSrc,hi=r.strong.filter(function(o){return o.sc>=3}).length,tg=G("duptog"),itg=G("dupigntog"),ignEl=G("dupignl");
@@ -1128,7 +1169,7 @@ function renderRaw(){
   G("dupmain").hidden=showIgn;
   G("dupignview").hidden=!showIgn;
   if(showIgn){
-    el.innerHTML="";
+    el.innerHTML="";listState=null;
     var ist=ignStat(r),hid=ist.out+ist.none;
     G("dupignsum").textContent=(r.ign.length?r.ign.length+" cặp không phải trùng":"Chưa có cặp nào")+(hid?" · "+hid+" cặp đang ẩn"+(ist.out||ist.none?" ("+(ist.out?ist.out+" căn Loại":"")+(ist.out&&ist.none?", ":"")+(ist.none?ist.none+" hết nghi trùng":"")+")":""):"");
     G("dupignclr").hidden=r.ign.length<2;
@@ -1149,12 +1190,13 @@ function renderRaw(){
   if(vp)vp.setAttribute("aria-pressed",viewMode==="pairs"?"true":"false");
   if(vc){vc.hidden=!hasCross;vc.setAttribute("aria-pressed",viewMode==="clusters"?"true":"false");vc.textContent="Cụm liền kề ("+crossCount+" cụm · "+crossNodes+" căn)"}
   if(va)va.hidden=!showReorder;
-  var mainHtml="";
+  var mainHtml="",units=null;
   if(viewMode==="clusters"&&hasCross){
-    mainHtml=clusterCardsH(r.graph);
+    mainHtml=clusterCardsH(r.graph);listState=null;
   }else{
     var mainSlice=list.slice(0,limMain),prevKey=null,showClusterHdr=hasCross;
-    mainHtml=mainSlice.map(function(o){
+    units=[];
+    mainSlice.forEach(function(o){
       var idx=viewList.push(o)-1,hdr="";
       if(showClusterHdr){
         var cl=o.cid>0?r.graph.clusters[o.cid-1]:null;
@@ -1170,15 +1212,20 @@ function renderRaw(){
           }
         }
       }
-      return hdr+pairH(o,idx,false);
-    }).join("")+(list.length>limMain?'<button type="button" class="link" data-more="main">Hiện thêm '+Math.min(LIMIT,list.length-limMain)+' cặp (còn '+(list.length-limMain)+')</button>':'');
+      var sg=hdr+pairH(o,IDXM,false);
+      units.push({sig:sg,idx:idx,html:sg.split(IDXM).join(idx)});
+    });
+    if(list.length>limMain){var mb='<button type="button" class="link" data-more="main">Hiện thêm '+Math.min(LIMIT,list.length-limMain)+' cặp (còn '+(list.length-limMain)+')</button>';units.push({sig:mb,idx:-1,html:mb})}
   }
   G("dupsum").textContent=!items.length?"Chưa có căn nào.":!n?"Tất cả căn đều đã Loại.":(r.strong.length?r.strong.length+" cặp nghi trùng"+(hasCross?" · "+crossCount+" cụm ("+crossNodes+" căn trùng chéo)":(hi?" · "+hi+" gần như chắc chắn":"")):"Không có cặp nghi trùng")+" · "+n+" căn"+(r.nSkip?" (bỏ "+r.nSkip+" Loại)":"");
   tg.hidden=!r.weak.length||viewMode==="clusters";tg.textContent=showOne?"Ẩn "+r.weak.length+" cặp chỉ trùng 1 điều kiện":"Hiện thêm "+r.weak.length+" cặp chỉ trùng 1 điều kiện";tg.setAttribute("aria-pressed",showOne?"true":"false");
   itg.hidden=!r.ign.length;itg.textContent="Xem "+r.ign.length+" cặp →";
   G("duplinks").hidden=tg.hidden;
   var ib=G("dupignbar");if(ib)ib.hidden=!r.ign.length;
-  el.innerHTML=mainHtml;afterRender();
+  var tpl=performance.now();
+  if(units)patchList(el,units);else el.innerHTML=mainHtml;
+  pf("listPatch",Math.round(performance.now()-tpl),10);
+  afterRender();snapList();
   return r}
 function togglePair(el){
   var idx=+el.dataset.tog,o=viewList[idx];if(!o)return;
