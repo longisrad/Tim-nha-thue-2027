@@ -4487,7 +4487,11 @@ function analyzeThresholds(opts){
         }
         var rMc=(MM_MODE!==0&&wantMc&&Object.keys(mcCache).length>=4)?buildVecHubMap(hubUrls,mcCache,ownerMap,5):null;
         var rPt=(MM_MODE!==0&&wantPt&&Object.keys(ptResultsAll).length)?buildPtHubMap(allPairs,ptResultsAll):null;
-        pf("anHub",Math.round(performance.now()-tC),10);var tD=performance.now();
+        pf("anHub",Math.round(performance.now()-tC),10);
+        /* nhường luồng giữa các bước nặng (hub → pre → nhóm): trước đây dồn cả ~200 ms vào một tác vụ */
+        return yieldMain().then(function(){
+        if(isAborted(false))return{ok:false,stopped:true,msg:"Đã dừng quét thông minh."};
+        var tD=performance.now();
         var prePairMap={},preDropTrack={};
         allPairs.forEach(function(r){
           if(r.x===r.y||r.n<FLOOR)return;
@@ -4517,7 +4521,10 @@ function analyzeThresholds(opts){
           if(tr.tot>0&&tr.drp===tr.tot){preDropHouse[hk]=tr;preVisCut++}
         });
 
-        pf("anPre",Math.round(performance.now()-tD),10);var tE=performance.now();
+        pf("anPre",Math.round(performance.now()-tD),10);
+        return yieldMain().then(function(){
+        if(isAborted(false))return{ok:false,stopped:true,msg:"Đã dừng quét thông minh."};
+        var tE=performance.now();
         /* Thu thập đặc trưng nhãn thực («Trùng» & «Không phải trùng») để hiệu chuẩn mốc */
         function collectLabelFeats(pairList){
           var g={},out=[];
@@ -4726,6 +4733,8 @@ function analyzeThresholds(opts){
           return finalizeGray(gray);
         }
         return tierStep();
+        });
+        });
       });
     });
   });
