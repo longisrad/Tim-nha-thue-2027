@@ -348,7 +348,9 @@ function chkPerf(add){
   /* Bước tính nặng của Kiểm tra trùng do dup.js tự đo (lượt chạy liền từ 40 ms): chỉ rõ chỗ nào gây đứng giao diện */
   try{
     var pfo=window.Dup&&typeof window.Dup.perf==="function"?window.Dup.perf():null,pk=pfo?Object.keys(pfo):[];
-    if(pk.length)add("info",g,"Bước nặng của Kiểm tra trùng: "+pk.map(function(k){return k+" ×"+pfo[k].n+" · tối đa "+pfo[k].max+" ms · TB "+pfo[k].avg+" ms"}).join(" | "))
+    if(pk.length)add("info",g,"Bước nặng của Kiểm tra trùng: "+pk.map(function(k){return k+" ×"+pfo[k].n+" · tối đa "+pfo[k].max+" ms · TB "+pfo[k].avg+" ms"}).join(" | "));
+    else if(pfo)add("info",g,"Bước nặng của Kiểm tra trùng: chưa có bước nào chạy liền từ 40 ms trở lên (render, dựng cụm, chấm điểm, so khớp đều dưới ngưỡng)");
+    if(window.Dup&&typeof window.Dup.bmemo==="function"){var bm=window.Dup.bmemo();add("info",g,"Bộ nhớ đệm dựng danh sách trùng (build): trúng "+bm.hit+" · trượt "+bm.miss+(bm.hit+bm.miss?" · "+Math.round(100*bm.hit/(bm.hit+bm.miss))+"% trúng":""))}
   }catch(e){}
   /* Chấm điểm Patch MaxSim + Spatial trong worker: dup.js tự đếm (Dup.wstat). Worker đo thời gian tính thật, luồng chính đo khứ hồi; "luồng chính" = cặp phải chấm tại chỗ (dự phòng) */
   try{
