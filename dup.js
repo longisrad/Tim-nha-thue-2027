@@ -2409,6 +2409,10 @@ function smpPackRaw(){
   for(i=0;i<L.length;i++){r=L[i];p.push([H(r.a.id),H(r.b.id),U(r.x),U(r.y),r.d,r.k||"",r.o||"",r.n])}
   smpRaw={s:smpHash(smRawCache.sig),h:h,u:u,p:p};smpRawOf=smRawCache;
   return smpRaw}
+/* Lưu quét thông minh. Trước đây mỗi lần JSON.stringify lại toàn bộ (2520 cặp thô + hàng nghìn kết quả so sâu) trong 1 tác vụ ~250 ms.
+   Giờ: chuỗi JSON của từng phần tử được nhớ lại (chỉ dựng lại phần tử mới/đổi), cặp thô chỉ stringify khi đổi, vòng dựng cắt lát 12 ms,
+   và bỏ ghi IndexedDB nếu nội dung y hệt lần trước. Định dạng lưu giữ nguyên nên smpLoad đọc như cũ. */
+var smpRawStr="",smpRawStrOf=null,smpMmStr={},smpMcStr={},smpLastStr="";
 function smpSaveSoon(){
   if(smpT)return;
   smpT=setTimeout(function(){
@@ -2416,14 +2420,45 @@ function smpSaveSoon(){
     if(smpBusy)return;
     var idb=N()&&N().idbSave;if(!idb)return;
     smpBusy=true;
+    var t0=performance.now(),pre=MM_MODE+"|"+CACHE_KEY+"|",n=0,mmParts=[],mcParts=[],rawStr="";
+    function slice(list,fn){
+      var i=0;
+      function step(){
+        var ts=performance.now();
+        while(i<list.length){
+          fn(list[i++]);
+          if(performance.now()-ts>=12&&i<list.length)return yieldMain().then(step)}
+        return Promise.resolve()}
+      return step()}
     smpLoad().then(function(){
-      var o={v:SMP_V,algo:ALGO_VER,ck:CACHE_KEY},pre=MM_MODE+"|"+CACHE_KEY+"|",mc={},mm={},k,v,n=0;
-      var raw=smpPackRaw();if(raw){o.raw=raw;n++}
-      for(k in mcCache){v=mcCache[k];if(v&&v.length===DIM){try{mc[k]=encVec(v);n++}catch(e){}}}
-      for(k in smMmPairRes){if(k.indexOf(pre)===0){mm[k]=smMmPairRes[k];n++}}
+      var raw=smpPackRaw();
+      if(raw){
+        if(smpRawStrOf!==raw){smpRawStr=JSON.stringify(raw);smpRawStrOf=raw}
+        rawStr=smpRawStr;n++}
+      return yieldMain()
+    }).then(function(){
+      var ks=[],k;for(k in smMmPairRes)if(k.indexOf(pre)===0)ks.push(k);
+      if(Object.keys(smpMmStr).length>ks.length+200){var nm={};ks.forEach(function(x){if(smpMmStr[x])nm[x]=smpMmStr[x]});smpMmStr=nm}   /* dọn mục đã bị đẩy khỏi bộ nhớ */
+      return slice(ks,function(key){
+        var e=smMmPairRes[key];if(!e)return;
+        var c=smpMmStr[key];
+        if(!c||c.o!==e||c.f!==e.s){c=smpMmStr[key]={o:e,f:e.s,s:JSON.stringify(key)+":"+JSON.stringify(e)}}
+        mmParts.push(c.s);n++})
+    }).then(function(){
+      var ks=Object.keys(mcCache);
+      if(Object.keys(smpMcStr).length>ks.length+200){var nc={};ks.forEach(function(x){if(smpMcStr[x])nc[x]=smpMcStr[x]});smpMcStr=nc}
+      return slice(ks,function(key){
+        var v=mcCache[key];if(!(v&&v.length===DIM))return;
+        var c=smpMcStr[key];
+        if(!c||c.o!==v){try{c=smpMcStr[key]={o:v,s:JSON.stringify(key)+":"+JSON.stringify(encVec(v))}}catch(e){return}}
+        mcParts.push(c.s);n++})
+    }).then(function(){
       if(!n)return;
-      o.mc=mc;o.mm=mm;o.ms=Object.keys(smpMcSent);o.cur=smpCur;
-      return idb(smpKey(),JSON.stringify(o));
+      var str='{"v":'+SMP_V+',"algo":'+JSON.stringify(ALGO_VER)+',"ck":'+JSON.stringify(CACHE_KEY)+(rawStr?',"raw":'+rawStr:"")+',"mc":{'+mcParts.join(",")+'},"mm":{'+mmParts.join(",")+'},"ms":'+JSON.stringify(Object.keys(smpMcSent))+',"cur":'+JSON.stringify(smpCur)+'}';
+      pf("smpSave",Math.round(performance.now()-t0));
+      if(str===smpLastStr)return;
+      smpLastStr=str;
+      return idb(smpKey(),str);
     }).then(function(){smpBusy=false;smpPush()},function(){smpBusy=false})
   },1500)}
 /* ===== Đồng bộ lên Sheet (tab "MM") để PWA và APK dùng chung: vector Multi-crop theo mã ảnh + kết quả so sâu theo cặp ảnh.
@@ -4684,6 +4719,14 @@ function resyncDup(mode){
       return r})
   },function(e){return{ok:false,msg:"Không kết nối được máy chủ: "+(e&&e.message||e)}})
 }
+/* Đo các hàm đồng bộ có thể gây đứng giao diện: tác vụ từ 40 ms trở lên hiện ở "Bước nặng của Kiểm tra trùng" trong báo cáo (Dup.perf()) */
+function timed(n,f){return function(){var t=performance.now();try{return f.apply(this,arguments)}finally{pf(n,Math.round(performance.now()-t))}}}
+smartFilter=timed("smartFilter",smartFilter);smartCalc=timed("smartCalc",smartCalc);
+buildVecHubMap=timed("vecHubMap",buildVecHubMap);buildPtHubMap=timed("ptHubMap",buildPtHubMap);
+pairsFromPm=timed("pairsFromPm",pairsFromPm);applyCachedPairs=timed("applyCachedPairs",applyCachedPairs);
+smpApply=timed("smpApply",smpApply);smpPackRaw=timed("smpPackRaw",smpPackRaw);
+filterGenericImgs=timed("filterGenericImgs",filterGenericImgs);clusterDupGraph=timed("clusterDupGraph",clusterDupGraph);
+textPairs=timed("textPairs",textPairs);analyzeFrame=timed("analyzeFrame",analyzeFrame);
 window.Dup={v:KV,bmemo:function(){return{hit:bmHit,miss:bmMiss}},wstat:wstat,perf:function(){var o={};Object.keys(PERF).forEach(function(k){o[k]={n:PERF[k].n,max:PERF[k].max,avg:Math.round(PERF[k].sum/PERF[k].n)}});return o},mmState:smpState,mmResync:smpResync,retire:function(){return retList().map(function(x){return x.c})},ignStat:function(){return ignStat()},smart:function(){loadImgMode();var s=smartCalc();return{th:TH,ts:s.ts,mid:s.mid,tl:s.tl,strong:s.strong,algo:ALGO_VER,mm:MM_MODE,cal:s.cal,kept:s.kept,cut:s.cut,dedupCut:s.dedupCut,ctxCut:s.ctxCut,mmChecked:s.mmChecked,mmCut:s.mmCut,mmBoost:s.mmBoost,spChecked:s.spChecked,spCut:s.spCut,spSave:s.spSave,clusters:lastGraph?lastGraph.stats.clusterCount:0}},clusters:function(customImgPairs,customItems){if(customItems)items=customItems;else if(N())items=N().items();if(customImgPairs){imgPairs=customImgPairs}var r=build();return r.graph},sortAdjacent:function(list,customImgPairs){if(customImgPairs)imgPairs=customImgPairs;var srcList=list||(N()?N().items():items);if(!items.length&&srcList.length)items=srcList;var r=build();return sortHousesAdjacent(srcList,r.graph)},analyze:analyzeThresholds,keys:function(){return{h:CACHE_KEY,p:PM_KEY}},cached:function(){return cacheLoaded?Object.keys(cache).length:-1},dino:function(){
     if(DW.w)return"worker/"+DW.dev+" x"+BN+" res"+DS;
     if(DINO.m)return"main/wasm x"+BN+" res"+DS;
