@@ -1207,7 +1207,7 @@ function changeImgMode(sel){
   var card=sel.closest(".dpc"),box=card&&card.querySelector(".dpimgs");
   if(box){box.innerHTML=imgCmpH(o,idx);markImgs(box)}}
 function ignorePair(el,val){
-  var idx=+(val?el.dataset.ign:el.dataset.unign),o=viewList[idx];if(!o)return;
+  var tp=performance.now(),idx=+(val?el.dataset.ign:el.dataset.unign),o=viewList[idx];if(!o)return;
   loadIgnored();loadSmartPos();
   var k=o.a.id+"|"+o.b.id,prev=ignored[k],spPrev=smartPos[k],siPrev=smartImg[k],ts=Date.now();
   if(val){
@@ -1216,7 +1216,7 @@ function ignorePair(el,val){
     delete openSet[k];delete openImgSet[k];
   }else{delete ignored[k];ignDirty[k]=0}
   undoPush(val?"Đã đánh dấu Không trùng":"Đã bỏ đánh dấu Không trùng",[{k:k,p:prev,sp:spPrev,si:siPrev}]);
-  saveIgnored();render()}
+  saveIgnored();pf("ignPre",Math.round(performance.now()-tp));render()}
 /* Cập nhật riêng thẻ của cặp đang kiểm tra (nút + dòng trạng thái) thay vì dựng lại cả danh sách → hết nháy màn hình */
 function pairSig(list,o){
   return (list||[]).filter(function(r){return (r.a.id===o.a.id&&r.b.id===o.b.id)||(r.a.id===o.b.id&&r.b.id===o.a.id)})
@@ -2454,11 +2454,13 @@ function smpSaveSoon(){
         mcParts.push(c.s);n++})
     }).then(function(){
       if(!n)return;
+      var tb=performance.now();
       var str='{"v":'+SMP_V+',"algo":'+JSON.stringify(ALGO_VER)+',"ck":'+JSON.stringify(CACHE_KEY)+(rawStr?',"raw":'+rawStr:"")+',"mc":{'+mcParts.join(",")+'},"mm":{'+mmParts.join(",")+'},"ms":'+JSON.stringify(Object.keys(smpMcSent))+',"cur":'+JSON.stringify(smpCur)+'}';
-      pf("smpSave",Math.round(performance.now()-t0));
+      pf("smpSave",Math.round(performance.now()-t0));pf("smpBuild",Math.round(performance.now()-tb));
       if(str===smpLastStr)return;
       smpLastStr=str;
-      return idb(smpKey(),str);
+      var ti=performance.now(),ir=idb(smpKey(),str);pf("smpIdbCall",Math.round(performance.now()-ti));
+      return ir;
     }).then(function(){smpBusy=false;smpPush()},function(){smpBusy=false})
   },1500)}
 /* ===== Đồng bộ lên Sheet (tab "MM") để PWA và APK dùng chung: vector Multi-crop theo mã ảnh + kết quả so sâu theo cặp ảnh.
@@ -3798,8 +3800,9 @@ function init(nt){
   function smClose(){smScrollCancel();smTok++;smCalc=false;smRes=null;smGray=[];smView=[];closeZoom();smPanel("")}
   smCloseHook=smClose;
   function smRefresh(){
-    var tok=++smTok;smCalc=true;smPaint();
-    analyzeThresholds({fast:true}).then(function(res){
+    var tok=++smTok,t0=performance.now();smCalc=true;smPaint();pf("smPaint",Math.round(performance.now()-t0));
+    t0=performance.now();var apr=analyzeThresholds({fast:true});pf("analyzeCall",Math.round(performance.now()-t0));
+    apr.then(function(res){
       if(tok!==smTok)return;
       smCalc=false;
       if(res&&res.ok&&smRes){smRes.recommended=res.recommended;smRes.hasMore=!!res.hasMore;smRes.grayTotal=res.grayTotal||0;if(res.cal)smRes.cal=res.cal}
@@ -3839,7 +3842,7 @@ function init(nt){
   var smRT=0;
   function smRenderSoon(){
     if(smRT)return;
-    smRT=requestAnimationFrame(function(){setTimeout(function(){smRT=0;render();smSync()},0)})}
+    smRT=requestAnimationFrame(function(){setTimeout(function(){smRT=0;render();var t1=performance.now();smSync();pf("smSyncCb",Math.round(performance.now()-t1))},0)})}
   function smImgToggle(i){
     var g=smGray[i],o=smView[i],card=G("dupsmart").querySelector('.dpsc[data-i="'+i+'"]');
     if(!g||!o||!card)return;
