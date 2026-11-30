@@ -224,11 +224,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Chạy tay (không phải đẩy tag) -> đánh dấu bản thử, không lẫn với bản chính thức
-          PRE=""
-          [[ "$GITHUB_REF" == refs/tags/* ]] || PRE="--prerelease"
+          # Luôn tạo bản Release chính thức (không còn đánh dấu pre-release), kể cả khi chạy tay
           gh release create "${{ steps.v.outputs.tag }}" \
             "${{ steps.v.outputs.apk }}" "${{ steps.v.outputs.apk }}.sha256" \
             --target "$GITHUB_SHA" \
             --title "Tìm nhà thuê ${{ steps.v.outputs.tag }}" \
-            --generate-notes $PRE
+            --generate-notes --latest
