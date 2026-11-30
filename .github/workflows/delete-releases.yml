@@ -1,0 +1,51 @@
+name: Xoa tat ca Release
+
+# Chạy tay: tab Actions -> "Xoa tat ca Release" -> Run workflow -> gõ XOA vào ô xác nhận.
+# Xoá TẤT CẢ Release và pre-release, cùng mọi tag dạng v*. Không khôi phục được.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Gõ XOA để xác nhận xoá TẤT CẢ Release và tag v*'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kiểm tra xác nhận
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "XOA" ]; then
+            echo "::error::Chưa gõ đúng XOA, không xoá gì."
+            exit 1
+          fi
+
+      - name: Xoá Release và tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO="$GITHUB_REPOSITORY"
+
+          echo "== Release hiện có =="
+          gh release list --repo "$REPO" --limit 1000
+
+          for t in $(gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName'); do
+            echo "Xoá release + tag: $t"
+            gh release delete "$t" --repo "$REPO" --yes --cleanup-tag \
+              || echo "::warning::Không xoá được release $t"
+          done
+
+          # Tag v* còn sót (không có release đi kèm)
+          for ref in $(gh api "repos/$REPO/git/matching-refs/tags/v" --paginate --jq '.[].ref'); do
+            echo "Xoá tag còn sót: $ref"
+            gh api -X DELETE "repos/$REPO/git/$ref" \
+              || echo "::warning::Không xoá được $ref"
+          done
+
+          echo "== Còn lại =="
+          gh release list --repo "$REPO" --limit 1000
