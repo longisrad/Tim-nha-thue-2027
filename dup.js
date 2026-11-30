@@ -2398,8 +2398,22 @@ function putMcCache(s,val){
 /* Đo các bước tính nặng (chỉ ghi khi một lượt chạy liền >=40 ms) để Dbg báo đúng chỗ gây đứng giao diện */
 var PERF={};
 /* Nhường luồng chính: scheduler.yield (Chrome 129+) rồi mới tới setTimeout; eachChunked chạy vòng lặp theo lát thời gian nhỏ */
+/* scheduler.yield nối tiếp các lát ngay trong cùng một khung hình nên nhiều lát 8-12 ms có thể dồn thành khung 150-250 ms mà trình duyệt chưa kịp vẽ.
+   YM.f = lần cuối trình duyệt vẽ khung (đo bằng rAF). Nếu đã ≥32 ms chưa vẽ (và trang đang hiện) thì nhường hẳn tới sau lần vẽ kế tiếp; còn lại dùng scheduler.yield như cũ. */
+var YM={f:performance.now(),p:false};
+function ymFrame(){
+  if(YM.p||typeof requestAnimationFrame!=="function")return;
+  YM.p=true;requestAnimationFrame(function(){YM.p=false;YM.f=performance.now()})}
 function yieldMain(){
-  if(typeof scheduler!=="undefined"&&scheduler&&typeof scheduler.yield==="function")return scheduler.yield();
+  var hasSY=typeof scheduler!=="undefined"&&scheduler&&typeof scheduler.yield==="function";
+  ymFrame();
+  if(!document.hidden&&performance.now()-YM.f>=32){
+    return new Promise(function(ok){
+      var done=false;
+      function fin(){if(done)return;done=true;ok()}
+      requestAnimationFrame(function(){setTimeout(fin,0)});
+      setTimeout(fin,60)})}   /* dự phòng nếu rAF bị treo */
+  if(hasSY)return scheduler.yield();
   return new Promise(function(ok){setTimeout(ok,0)})}
 function eachChunked(arr,fn,budget){
   var i=0,B=budget||8;
