@@ -2560,7 +2560,7 @@ function ymFrame(){
 function yieldMain(){
   var hasSY=typeof scheduler!=="undefined"&&scheduler&&typeof scheduler.yield==="function";
   ymFrame();
-  if(!document.hidden&&performance.now()-YM.f>=16){
+  if(!document.hidden&&performance.now()-YM.f>=32){
     return new Promise(function(ok){
       var done=false;
       function fin(){if(done)return;done=true;ok()}
