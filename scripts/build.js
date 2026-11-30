@@ -27,7 +27,10 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // ---------- 1. app.js ----------
 for (const f of BUNDLE) if (!fs.existsSync(f)) fail('Thiếu ' + f);
-const joined = BUNDLE.map(f => '/* ===== ' + f + ' ===== */\n' + read(f).replace(/\s+$/, '')).join('\n;\n') + '\n';
+// Mỗi file có 1 dấu mốc window.__SEG_<tên>=1 ở đầu: esbuild không bỏ được (gán thuộc tính có tác dụng phụ) và không đổi chữ,
+// nhờ đó sau khi nén vẫn tìm được vị trí bắt đầu của từng file trong app.js (xem window.__APPMAP bên dưới).
+const segName = f => f.replace(/\.js$/, '');
+const joined = BUNDLE.map(f => '/* ===== ' + f + ' ===== */\nwindow.__SEG_' + segName(f) + '=1;\n' + read(f).replace(/\s+$/, '')).join('\n;\n') + '\n';
 let esbuild = null;
 try { esbuild = require('esbuild'); } catch (e) {}
 let code = joined, map = null;
@@ -47,6 +50,13 @@ if (esbuild) {
   fail('Thiếu esbuild trong CI (chạy npm ci / npm install).');
 } else {
   console.warn('Cảnh báo: chưa cài esbuild, chỉ nối file, chưa nén.');
+}
+// Bảng vị trí bắt đầu của từng file trong app.js (đơn vị ký tự, khớp sourceCharPosition của Chrome LoAF) để dbg.js đổi vị trí -> tên file.
+// Chèn ở CUỐI nên không làm lệch vị trí phía trước. Không tìm thấy mốc thì chỉ cảnh báo, không làm hỏng build.
+{
+  const segs = BUNDLE.map(f => [f, code.indexOf('window.__SEG_' + segName(f) + '=')]);
+  if (segs.some((x, i) => x[1] < 0 || (i && x[1] <= segs[i - 1][1]))) console.warn('Cảnh báo: không dựng được bảng vị trí file trong app.js (' + JSON.stringify(segs) + ').');
+  else code += ';window.__APPMAP=' + JSON.stringify(segs) + ';\n';
 }
 try { new vm.Script(code, { filename: 'app.js' }); } catch (e) { fail('app.js lỗi cú pháp sau khi gộp: ' + e.message); }
 for (const g of ['window.Ck=', 'window.Img=', 'window.Dup=', 'window.Bk=']) if (code.indexOf(g) < 0) fail('app.js thiếu ' + g);
