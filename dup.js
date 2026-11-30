@@ -1264,12 +1264,29 @@ function ignorePair(el,val){
   }else{delete ignored[k];ignDirty[k]=0}
   undoPush(val?"Đã đánh dấu Không trùng":"Đã bỏ đánh dấu Không trùng",[{k:k,p:prev,sp:spPrev,si:siPrev}]);
   saveIgnored();pf("ignPre",Math.round(performance.now()-tp));
-  /* giữ nguyên vị trí cuộn: dựng lại danh sách (nhất là khi phải dựng mới toàn bộ) có thể làm hộp thoại bị kéo về đầu */
-  var dd=G("dupd"),st0=dd?dd.scrollTop:0;
+  /* giữ nguyên vị trí cuộn bằng "neo": ghi lại vị trí trên màn hình của thẻ kế bên (thẻ dưới thẻ vừa bấm, nếu không có thì thẻ trên),
+     dựng lại danh sách rồi cuộn bù đúng phần lệch của thẻ đó. Không đặt số cuộn tuyệt đối vì thẻ dùng content-visibility:auto
+     (chiều cao ước lượng tới khi vẽ thật) nên số tuyệt đối dễ đẩy danh sách xuống cuối hoặc về đầu. */
+  var dd=G("dupd"),card0=el.closest&&el.closest(".dpc"),an=null,anKey="",anTop=0;
+  function cardKey(c){
+    var g=c&&c.querySelectorAll?c.querySelectorAll("[data-goto]"):null;
+    return g&&g.length>1?g[0].dataset.goto+"|"+g[1].dataset.goto:""}
+  function nextCard(c,dir){var n=c;while(n){n=dir>0?n.nextElementSibling:n.previousElementSibling;if(n&&n.classList&&n.classList.contains("dpc"))return n}return null}
+  if(dd&&card0){
+    an=nextCard(card0,1)||nextCard(card0,-1);
+    anKey=cardKey(an);
+    if(an&&anKey)anTop=an.getBoundingClientRect().top;else an=null}
+  var host0=card0&&card0.parentNode;
   render();
-  if(dd&&st0>0){
-    if(dd.scrollTop!==st0)dd.scrollTop=st0;
-    requestAnimationFrame(function(){if(dd.scrollTop!==st0&&dd.open&&!showIgn===!!val)dd.scrollTop=st0})}}
+  if(dd&&an&&anKey&&host0){
+    var fix=function(){
+      var cs=host0.querySelectorAll(".dpc"),i,hit=null;
+      for(i=0;i<cs.length;i++)if(cardKey(cs[i])===anKey){hit=cs[i];break}
+      if(!hit)return;
+      var dlt=hit.getBoundingClientRect().top-anTop;
+      if(Math.abs(dlt)>2)dd.scrollTop+=dlt};
+    fix();
+    requestAnimationFrame(function(){if(dd.open)fix()})}}
 /* Cập nhật riêng thẻ của cặp đang kiểm tra (nút + dòng trạng thái) thay vì dựng lại cả danh sách → hết nháy màn hình */
 function pairSig(list,o){
   return (list||[]).filter(function(r){return (r.a.id===o.a.id&&r.b.id===o.b.id)||(r.a.id===o.b.id&&r.b.id===o.a.id)})
