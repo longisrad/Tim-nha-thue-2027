@@ -2368,7 +2368,7 @@ function eachChunked(arr,fn,budget){
       }catch(e){bad(e)}
     }
     step()})}
-function pf(name,ms){if(!(ms>=40))return;var o=PERF[name]||(PERF[name]={n:0,sum:0,max:0});o.n++;o.sum+=ms;if(ms>o.max)o.max=Math.round(ms)}
+function pf(name,ms,min){if(!(ms>=(min||40)))return;var o=PERF[name]||(PERF[name]={n:0,sum:0,max:0});o.n++;o.sum+=ms;if(ms>o.max)o.max=Math.round(ms)}
 var SMP_V=1,smpPK="",smpP=null,smpRaw=null,smpRawOf=null,smpT=0,smpBusy=false,smpMcSent={},smpCur={n:0,sv:""},smpPullP=null,smpPullAt=0,smpPullSV="",smpSyncBusy=false,smpLog={pull:null,push:null,srvTotal:null,pulled:0,pushed:0};
 function smpKey(){return "dsm1_"+CACHE_KEY}
 function smpHash(str){var h1=0x811c9dc5,h2=5381,i,c;for(i=0;i<str.length;i++){c=str.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=(Math.imul(h2,33)^c)|0}return (h1>>>0).toString(36)+"."+(h2>>>0).toString(36)+"."+str.length.toString(36)}
@@ -3799,16 +3799,20 @@ function init(nt){
   function smSigOf(){loadIgnored();return smGray.map(function(g){return smSt(g.k)||"-"}).join("")}
   function smClose(){smScrollCancel();smTok++;smCalc=false;smRes=null;smGray=[];smView=[];closeZoom();smPanel("")}
   smCloseHook=smClose;
+  var smRefT=0;
   function smRefresh(){
     var tok=++smTok,t0=performance.now();smCalc=true;smPaint();pf("smPaint",Math.round(performance.now()-t0));
-    t0=performance.now();var apr=analyzeThresholds({fast:true});pf("analyzeCall",Math.round(performance.now()-t0));
-    apr.then(function(res){
+    clearTimeout(smRefT);
+    smRefT=setTimeout(function(){
+    smRefT=0;if(tok!==smTok)return;
+    analyzeThresholds({fast:true}).then(function(res){
       if(tok!==smTok)return;
       smCalc=false;
       if(res&&res.ok&&smRes){smRes.recommended=res.recommended;smRes.hasMore=!!res.hasMore;smRes.grayTotal=res.grayTotal||0;if(res.cal)smRes.cal=res.cal}
       smPaint();
       if(smAllDone())smApply();
     },function(){if(tok===smTok){smCalc=false;smPaint()}});
+    },250);   /* gom các lần bấm liên tiếp: chỉ phân tích lại 1 lần sau khi dừng tay 250 ms, để thao tác bấm phản hồi ngay */
   }
   /* gọi sau mỗi lần render (kể cả khi đánh dấu từ khung so sánh lớn / hoàn tác) */
   function smSync(){
@@ -4264,6 +4268,7 @@ function analyzeThresholds(opts){
   items=N().items();
   loadIgnored();
   return Promise.all([loadCache(),smpLoad()]).then(function(){
+    var tA=performance.now();
     var src=items.filter(function(it){return (it.st||"new")!=="out"});
     var byId={},allJ=[],A=[];
     src.forEach(function(it){
@@ -4314,8 +4319,10 @@ function analyzeThresholds(opts){
       smRawCache={sig:rawSig,list:allPairs};
       return Promise.resolve();
     }
+    pf("anPrep",Math.round(performance.now()-tA),10);
     return Promise.resolve().then(buildRawStep).then(function(){
       if(isAborted(false))return{ok:false,stopped:true,msg:"Đã dừng quét thông minh."};
+      var tB=performance.now();
       var raw=[],ignRaw=[],exactHouse={};
       allPairs.forEach(function(r){
         var hk=hkOf(r.a.id,r.b.id);
@@ -4329,6 +4336,7 @@ function analyzeThresholds(opts){
           var hk=hkOf(r.a.id,r.b.id),ids=hk.split("|");
           if(!pos[hk]&&inf.samePos(ids[0],ids[1])){pos[hk]=1;posN++;infPos++}});
       }
+      pf("anRaw",Math.round(performance.now()-tB),10);
       var wantPreVis=!opts.fast&&MM_MODE!==0;
       var prePassPromise=Promise.resolve();
       if(wantPreVis){
@@ -4369,6 +4377,7 @@ function analyzeThresholds(opts){
       }
       return prePassPromise.then(function(){
         if(isAborted(false))return{ok:false,stopped:true,msg:"Đã dừng quét thông minh."};
+        var tC=performance.now();
         /* Xây dựng bản đồ xác minh trước (CSLS hub + cache Patch/Spatial/Trung tâm) trước khi chọn ngưỡng */
         var wantPt=MM_MODE===3||MM_MODE===4,wantMc=MM_MODE===2||MM_MODE===4;
         var hubUrls=[],hubSeen={},hubRest=[],ptResultsAll={},pairCntAll={};
@@ -4392,6 +4401,7 @@ function analyzeThresholds(opts){
         var ownerMap=buildOwnerMap(allPairs),rCls=hubUrls.length?buildClsHubMap(hubUrls,ownerMap):{};
         var rMc=(MM_MODE!==0&&wantMc&&Object.keys(mcCache).length>=4)?buildVecHubMap(hubUrls,mcCache,ownerMap,5):null;
         var rPt=(MM_MODE!==0&&wantPt&&Object.keys(ptResultsAll).length)?buildPtHubMap(allPairs,ptResultsAll):null;
+        pf("anHub",Math.round(performance.now()-tC),10);var tD=performance.now();
         var prePairMap={},preDropTrack={};
         allPairs.forEach(function(r){
           if(r.x===r.y||r.n<FLOOR)return;
@@ -4421,6 +4431,7 @@ function analyzeThresholds(opts){
           if(tr.tot>0&&tr.drp===tr.tot){preDropHouse[hk]=tr;preVisCut++}
         });
 
+        pf("anPre",Math.round(performance.now()-tD),10);var tE=performance.now();
         /* Thu thập đặc trưng nhãn thực («Trùng» & «Không phải trùng») để hiệu chuẩn mốc */
         function collectLabelFeats(pairList){
           var g={},out=[];
@@ -4453,6 +4464,7 @@ function analyzeThresholds(opts){
           return false}
         var rawGrp=buildAnalysisGroups(raw,prePairMap,posN?pos:null,inf.isNeg,tMap);
         var ignGrp=buildAnalysisGroups(ignRaw,null,null,null,tMap);
+        pf("anGrp",Math.round(performance.now()-tE),10);
         var tiers=[90,88,86,84,82,80,78,76,74,72,70],res=[],ti=0,snap=smSnap(),nH=Math.max(1,src.length);
         function tierStep(){
           if(isAborted(false)){smBack(snap);return Promise.resolve({ok:false,stopped:true,msg:"Đã dừng quét thông minh."})}
