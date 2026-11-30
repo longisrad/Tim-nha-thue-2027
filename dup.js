@@ -918,7 +918,7 @@ function build(){
   if(same)for(i=0;i<src.length;i++)if(m.src[i]!==src[i]){same=false;break}
   if(same){bmHit++;lastGraph=m.r.graph;return{strong:m.r.strong.slice(),weak:m.r.weak.slice(),ign:m.r.ign.slice(),graph:m.r.graph,nSrc:m.r.nSrc,nSkip:m.r.nSkip}}
   bmMiss++;
-  var r=buildRaw();
+  var tb=performance.now(),r=buildRaw();pf("buildMiss",Math.round(performance.now()-tb));
   bMemo={sig:sig,ip:imgPairs,src:src.slice(),r:r};
   return{strong:r.strong.slice(),weak:r.weak.slice(),ign:r.ign.slice(),graph:r.graph,nSrc:r.nSrc,nSkip:r.nSkip}}
 function buildRaw(){
@@ -1005,7 +1005,7 @@ function detailH(o,idx){
   if(o.img.length){
     h+='<div class="dpi"><p class="dpil">Ảnh giống nhau ('+o.img.length+' cặp)</p><div class="dpig">';
     o.img.forEach(function(m,i){
-      h+='<button type="button" class="dpip" data-zoom="'+idx+':'+i+'"><span><img alt="Ảnh căn 1" loading="lazy" src="'+esc(imgSrc(m.x,300))+'"><img alt="Ảnh căn 2" loading="lazy" src="'+esc(imgSrc(m.y,300))+'"></span><small>'+esc(simText(m.d,m.k,m.o,m.n))+'</small></button>';
+      h+='<button type="button" class="dpip" data-zoom="'+idx+':'+i+'"><span><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,300))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,300))+'"></span><small>'+esc(simText(m.d,m.k,m.o,m.n))+'</small></button>';
     });
     h+='</div></div>';
   }
@@ -1077,7 +1077,7 @@ function pairH(o,idx,isIgn){
   o.why.forEach(function(w){if(w!=="img")h+='<span>'+esc(w)+'</span>'});
   if(o.img.length)h+='<span class="im">'+o.img.length+' ảnh giống nhau</span>';
   h+='</div>';
-  if(o.img.length)h+='<div class="dpm">'+o.img.slice(0,3).map(function(m,i){return '<div data-zoom="'+idx+':'+i+'" title="Bấm để phóng to"><img alt="Ảnh căn 1" loading="lazy" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" src="'+esc(imgSrc(m.y,200))+'"></div>'}).join("")+'</div>';
+  if(o.img.length)h+='<div class="dpm">'+o.img.slice(0,3).map(function(m,i){return '<div data-zoom="'+idx+':'+i+'" title="Bấm để phóng to"><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,200))+'"></div>'}).join("")+'</div>';
   h+='<div class="dpa">';
   h+='<button type="button" class="dpchk" data-chkimg="'+idx+'"'+(st&&st.busy?' disabled':'')+'>'+(st&&st.busy?'Đang kiểm tra…':'Kiểm tra ảnh')+'</button>';
   h+='<button type="button" class="dpimgbtn" data-imgtog="'+idx+'" aria-expanded="'+(totImg&&imgOpen?"true":"false")+'"'+(totImg?"":" disabled")+'>'+(totImg?(imgOpen?'Ẩn ảnh ('+na+' · '+nb+') ▴':'Xem ảnh ('+na+' · '+nb+') ▾'):'Không có ảnh')+'</button>';
@@ -1118,7 +1118,9 @@ function clusterCardsH(graph){
   });
   return h;
 }
-function render(){
+/* Đo thời gian render() vào PERF (xem Dup.perf().render / .buildMiss) để biết có phải nguồn treo giao diện không */
+function render(){var t=performance.now();try{return renderRaw()}finally{pf("render",Math.round(performance.now()-t))}}
+function renderRaw(){
   var r=build(),list=showOne?r.strong.concat(r.weak):r.strong,el=G("dupl"),n=r.nSrc,hi=r.strong.filter(function(o){return o.sc>=3}).length,tg=G("duptog"),itg=G("dupigntog"),ignEl=G("dupignl");
   var gStats=r.graph&&r.graph.stats?r.graph.stats:{clusterCount:0,nodeCount:0,crossClusterCount:0,crossNodeCount:0};
   var crossCount=gStats.crossClusterCount||0,crossNodes=gStats.crossNodeCount||0,hasCross=crossCount>0;
@@ -2925,12 +2927,17 @@ function verifyImgOf(s,wantPt,wantMc){
     mmAbort[key]=function(){fin(null)};
     im.onload=function(){
       if(done)return;
-      var iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
-      if(!iw||!ih){fin(null);return}
-      var crop=analyzeFrame(im,iw,ih).crop;
-      var pPt=(!wantPt||ptCache[s]!==undefined)?Promise.resolve(ptCache[s]||null):extractPatchTokens(im,crop).then(function(pt){if(pt)putPtCache(s,pt);return pt});
-      var pMc=(!wantMc||mcCache[s]!==undefined)?Promise.resolve(mcCache[s]||null):extractMultiCrop(im,crop).then(function(mc){if(mc)putMcCache(s,mc);return mc});
-      Promise.all([pPt,pMc]).then(function(arr){fin({pt:arr[0],mc:arr[1]})},function(){fin(null)});
+      /* giải mã ảnh ngoài luồng chính (im.decode) trước khi vẽ lên canvas: drawImage không còn phải giải mã đồng bộ gây đứng khung hình */
+      var go=function(){
+        if(done)return;
+        var iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+        if(!iw||!ih){fin(null);return}
+        var crop=analyzeFrame(im,iw,ih).crop;
+        var pPt=(!wantPt||ptCache[s]!==undefined)?Promise.resolve(ptCache[s]||null):extractPatchTokens(im,crop).then(function(pt){if(pt)putPtCache(s,pt);return pt});
+        var pMc=(!wantMc||mcCache[s]!==undefined)?Promise.resolve(mcCache[s]||null):extractMultiCrop(im,crop).then(function(mc){if(mc)putMcCache(s,mc);return mc});
+        Promise.all([pPt,pMc]).then(function(arr){fin({pt:arr[0],mc:arr[1]})},function(){fin(null)});
+      };
+      if(typeof im.decode==="function")im.decode().then(go,go);else go();
     };
     im.onerror=function(){fin(null)};
     im.src=isLh?(u+"?dh=3"):u;
@@ -3641,7 +3648,7 @@ function init(nt){
           h+='<details class="dpan-g '+g+'"'+(g==="t"?'':' open')+'><summary>'+GT[g]+' ('+L.length+')</summary>';
           L.slice(0,40).forEach(function(d){
             var ctxT=(d.dd?"khác quận":d.sd?"cùng quận":"không rõ quận")+(d.pd!=null?" · giá lệch "+Math.round(d.pd*100)+"%":"")+" · hỗ trợ "+d.sup+(d.tx>=1?" · trùng văn bản":"")+(d.cf?" · đã xác nhận":"");
-            var th=d.best.map(function(m){return '<a href="'+esc(imgSrc(m.x,(N()&&N().VW)||VW))+'" target="_blank" rel="noopener" title="'+(m.n!=null?m.n+'%':'')+'"><img alt="Ảnh căn 1" loading="lazy" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" src="'+esc(imgSrc(m.y,200))+'"></a>'}).join("");
+            var th=d.best.map(function(m){return '<a href="'+esc(imgSrc(m.x,(N()&&N().VW)||VW))+'" target="_blank" rel="noopener" title="'+(m.n!=null?m.n+'%':'')+'"><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,200))+'"></a>'}).join("");
             h+='<div class="dpan-r"><div class="dpan-rt"><b>'+esc(d.a.n)+' ↔ '+esc(d.b.n)+'</b><small>max '+d.mx+'% · '+d.nImg+' ảnh khớp · '+ctxT+'</small></div><div class="dpan-i">'+th+'</div></div>';
           });
           if(L.length>40)h+='<p class="dpst">… còn '+(L.length-40)+' cặp nữa.</p>';
@@ -3727,7 +3734,7 @@ function init(nt){
   function smImgTxt(o,open){var na=houseImgs(o.a).length,nb=houseImgs(o.b).length;return open?"Ẩn ảnh ("+na+" · "+nb+") ▴":"Xem ảnh ("+na+" · "+nb+") ▾"}
   function smCardH(g,i){
     var o=smView[i],st=smSt(g.k),tot=houseImgs(o.a).length+houseImgs(o.b).length;
-    var th=o.img.slice(0,3).map(function(m,j){return '<span data-zoom="'+i+':'+j+'" title="Bấm để phóng to"><img alt="Ảnh căn 1" loading="lazy" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" src="'+esc(imgSrc(m.y,200))+'"></span>'}).join("")+(o.img.length>3?'<em>+'+(o.img.length-3)+'</em>':"");
+    var th=o.img.slice(0,3).map(function(m,j){return '<span data-zoom="'+i+':'+j+'" title="Bấm để phóng to"><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,200))+'"></span>'}).join("")+(o.img.length>3?'<em>+'+(o.img.length-3)+'</em>':"");
     function nm(it){return '<span class="dpsc-nm"><b class="dpgo" data-goto="'+esc(it.id)+'" role="link" tabindex="0" title="Xem căn này trong Danh sách">'+esc(it.n)+'</b><small>'+esc(addrOf(it)||"Chưa có địa chỉ")+(it.p!=null?" · "+fmt(it.p)+" tr":"")+'</small></span>'}
     return '<div class="dpc dpsc'+(st?" "+st:"")+'" data-k="'+esc(g.k)+'" data-i="'+i+'"><div class="dpsc-h">'+simBadge(g.mx)+'<span class="dpsc-t">'+g.nImg+' ảnh khớp · '+(g.side==="below"?"dưới ngưỡng gợi ý":"sát ngưỡng gợi ý")+'</span></div><div class="dpsc-hs">'+nm(g.a)+nm(g.b)+'</div><div class="dpsc-i">'+th+'</div><div class="dpsc-b"><button type="button" class="dpimgbtn" data-cmpfull="'+i+'" title="Mở so sánh toàn màn hình">So sánh lớn</button><button type="button" class="dpimgbtn" data-smimg="'+i+'" aria-expanded="'+(g.open?"true":"false")+'"'+(tot?"":" disabled")+'>'+(tot?smImgTxt(o,!!g.open):"Không có ảnh")+'</button><button type="button" class="dpimgbtn dpv" data-tog="'+i+'" title="Xem thông tin hai căn">'+(openSet[g.k]?"Ẩn thông tin":"Thông tin")+'</button></div><div class="dpdet"'+(openSet[g.k]?"":" hidden")+'>'+(openSet[g.k]?detailH(o,i):"")+'</div><div class="dpimgs"'+(g.open?"":" hidden")+'>'+(g.open?imgCmpH(o,i):"")+'</div><div class="dpsc-a"><button type="button" class="dpsc-yes'+(st==="y"?" on":"")+'" data-sa="y">Trùng</button><button type="button" class="dpsc-no'+(st==="n"?" on":"")+'" data-sa="n">Không phải trùng</button></div></div>'}
   function smAskH(){
