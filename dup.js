@@ -4654,19 +4654,44 @@ function close(){
   var z=G("dupz"),d=G("dupd");
   if(z)z.hidden=true;
   if(d&&d.open)d.close()}
+var syncTk=0;
+/* Đồng bộ lại khi dữ liệu căn đổi. Trước đây cả callback chạy 1 tác vụ liền (dọn cặp + nạp + render + quét);
+   giờ chia lát: mỗi bước cách nhau 1 lần nhường luồng chính, bỏ dở nếu hộp thoại đóng hoặc có sync mới hơn.
+   smRawCache không còn bị xóa mỗi lần (xóa là buộc dựng lại cả danh sách cặp thô): chỉ gắn lại tham chiếu căn mới,
+   khóa rawSig vẫn tự vô hiệu cache khi danh sách căn/ảnh đổi. Đo thời gian script vào PERF.sync / PERF.syncStep. */
 function sync(){
   var d=G("dupd");if(!(d&&d.open&&N()))return;
-  clearTimeout(syncT);syncT=setTimeout(function(){
-    items=N().items();cleanImgPairs();
-    loadIgnored();loadSmartPos();
-    smRawCache=null;
-    if(items.length){   /* danh sách rỗng/chưa nạp thì không dọn; chỉ ẩn trên máy, máy chủ tự xóa cặp khi xóa căn (như pullIgnored) */
-      var byId={},chg=false;items.forEach(function(it){byId[it.id]=1});
-      Object.keys(ignored).forEach(function(k){var ids=k.split("|");if(!byId[ids[0]]||!byId[ids[1]]){delete ignored[k];delete ignDirty[k];chg=true}});
-      if(chg)ignWriteLs();
-      cleanSmartPos(byId)}
-    render();
-    if(cacheLoaded&&!scanning)autoScan()
+  clearTimeout(syncT);
+  var tk=++syncTk;
+  syncT=setTimeout(function(){
+    var acc=0;
+    function alive(){var dd=G("dupd");return tk===syncTk&&dd&&dd.open&&N()}
+    function run(fn){var t=performance.now();try{fn()}finally{var dt=performance.now()-t;acc+=dt;pf("syncStep",Math.round(dt))}}
+    function next(fn){return yieldMain().then(function(){if(!alive())return false;run(fn);return true})}
+    if(!alive())return;
+    run(function(){items=N().items();cleanImgPairs()});
+    next(function(){loadIgnored();loadSmartPos()}).then(function(ok){
+      if(!ok)return false;
+      return next(function(){
+        if(smRawCache&&smRawCache.list){   /* gắn lại tham chiếu căn mới; thiếu căn nào thì bỏ cache */
+          var byId0={},L=smRawCache.list,i,r,miss=false;
+          items.forEach(function(it){byId0[it.id]=it});
+          for(i=0;i<L.length;i++){r=L[i];var a=byId0[r.a.id],b=byId0[r.b.id];if(!a||!b){miss=true;break}r.a=a;r.b=b}
+          if(miss)smRawCache=null}
+        if(items.length){   /* danh sách rỗng/chưa nạp thì không dọn; chỉ ẩn trên máy, máy chủ tự xóa cặp khi xóa căn (như pullIgnored) */
+          var byId={},chg=false;items.forEach(function(it){byId[it.id]=1});
+          Object.keys(ignored).forEach(function(k){var ids=k.split("|");if(!byId[ids[0]]||!byId[ids[1]]){delete ignored[k];delete ignDirty[k];chg=true}});
+          if(chg)ignWriteLs();
+          cleanSmartPos(byId)}
+      })
+    }).then(function(ok){
+      if(!ok)return false;
+      return next(function(){render()})   /* render() tự đo vào PERF.render */
+    }).then(function(ok){
+      if(!ok)return;
+      pf("sync",Math.round(acc));
+      if(cacheLoaded&&!scanning)autoScan()
+    }).catch(function(e){try{console.error("sync",e)}catch(x){}})
   },120)}
 
 /* ---------- Quét kiểm / sửa đồng bộ cặp «Không phải trùng» + «Trùng» (dùng bởi dbg.js) ---------- */

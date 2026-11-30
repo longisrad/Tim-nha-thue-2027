@@ -324,6 +324,13 @@ function chkData(add,M){
     if(K.S&&K.S.trashQ&&K.S.trashQ.length)add("info",g,K.S.trashQ.length+" ảnh chờ chuyển vào thùng rác")}
   return checkCkc}
 function clk(s){return new Date(B.t+s).toLocaleTimeString("vi-VN")}
+/* app.js là bản gộp ck/img/dup/bk: đổi vị trí ký tự (x.p, từ LoAF) thành tên file gốc nhờ window.__APPMAP do build.js chèn. */
+function lafSeg(x){
+  if(!x||x.u!=="app.js"||!(x.p>=0))return"";
+  var m=window.__APPMAP,f="",i;
+  if(!m||!m.length)return" @"+x.p;
+  for(i=0;i<m.length;i++)if(m[i][1]<=x.p)f=m[i][0];
+  return"["+(f||"?")+" @"+x.p+"]"}
 function chkPerf(add){
   var g="Hiệu năng";
   try{
@@ -342,7 +349,7 @@ function chkPerf(add){
       var top=ls.slice().sort(function(a,b){return b.d-a.d}).slice(0,3).map(function(x){return x.d+" ms lúc +"+(x.s/1000).toFixed(1)+"s ("+clk(x.s)+")"}).join(" · ");
       add("info",g,"Nặng nhất: "+top+" · "+Math.round(early)+" ms nằm trong 5 giây đầu")}}
   if(B.laf&&B.laf.length){
-    var tl=B.laf.slice().sort(function(a,b){return b.d-a.d}).slice(0,5).map(function(x){return x.d+" ms lúc +"+(x.s/1000).toFixed(1)+"s ("+clk(x.s)+"): "+(x.u||"không có script")+(x.f?" "+x.f+"()":"")+(x.i?" ← "+x.i:"")+" · script "+x.c+" ms · bố cục/vẽ "+x.y+" ms"}).join(" | ");
+    var tl=B.laf.slice().sort(function(a,b){return b.d-a.d}).slice(0,5).map(function(x){return x.d+" ms lúc +"+(x.s/1000).toFixed(1)+"s ("+clk(x.s)+"): "+(x.u||"không có script")+lafSeg(x)+(x.f?" "+x.f+"()":"")+(x.i?" ← "+x.i:"")+" · script "+x.c+" ms · bố cục/vẽ "+x.y+" ms"}).join(" | ");
     add("info",g,"Khung hình nặng nhất theo nguồn: "+tl)}
   else if(B.laf)add("info",g,"Chưa ghi nhận khung hình nặng nào (trên 50 ms), hoặc trình duyệt không hỗ trợ đo theo nguồn");
   /* Bước tính nặng của Kiểm tra trùng do dup.js tự đo (lượt chạy liền từ 40 ms): chỉ rõ chỗ nào gây đứng giao diện */
