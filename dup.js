@@ -1263,7 +1263,13 @@ function ignorePair(el,val){
     delete openSet[k];delete openImgSet[k];
   }else{delete ignored[k];ignDirty[k]=0}
   undoPush(val?"Đã đánh dấu Không trùng":"Đã bỏ đánh dấu Không trùng",[{k:k,p:prev,sp:spPrev,si:siPrev}]);
-  saveIgnored();pf("ignPre",Math.round(performance.now()-tp));render()}
+  saveIgnored();pf("ignPre",Math.round(performance.now()-tp));
+  /* giữ nguyên vị trí cuộn: dựng lại danh sách (nhất là khi phải dựng mới toàn bộ) có thể làm hộp thoại bị kéo về đầu */
+  var dd=G("dupd"),st0=dd?dd.scrollTop:0;
+  render();
+  if(dd&&st0>0){
+    if(dd.scrollTop!==st0)dd.scrollTop=st0;
+    requestAnimationFrame(function(){if(dd.scrollTop!==st0&&dd.open&&!showIgn===!!val)dd.scrollTop=st0})}}
 /* Cập nhật riêng thẻ của cặp đang kiểm tra (nút + dòng trạng thái) thay vì dựng lại cả danh sách → hết nháy màn hình */
 function pairSig(list,o){
   return (list||[]).filter(function(r){return (r.a.id===o.a.id&&r.b.id===o.b.id)||(r.a.id===o.b.id&&r.b.id===o.a.id)})
@@ -3907,7 +3913,8 @@ function init(nt){
   var smRT=0;
   function smRenderSoon(){
     if(smRT)return;
-    smRT=requestAnimationFrame(function(){setTimeout(function(){smRT=0;render();var t1=performance.now();smSync();pf("smSyncCb",Math.round(performance.now()-t1))},0)})}
+    smRT=requestAnimationFrame(function(){setTimeout(function(){smRT=0;render();   /* tách render và smSync thành 2 tác vụ: mỗi lần bấm Trùng/Không phải trùng không còn dồn ~200 ms vào một tác vụ */
+    yieldMain().then(function(){var t1=performance.now();smSync();pf("smSyncCb",Math.round(performance.now()-t1))})},0)})}
   function smImgToggle(i){
     var g=smGray[i],o=smView[i],card=G("dupsmart").querySelector('.dpsc[data-i="'+i+'"]');
     if(!g||!o||!card)return;
