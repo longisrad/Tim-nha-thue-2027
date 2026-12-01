@@ -612,6 +612,9 @@ body::before{background:var(--glass-tab);-webkit-mask-image:linear-gradient(#000
 .tab[aria-pressed="true"]{background:color-mix(in srgb,var(--tc) 18%,transparent);box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px color-mix(in srgb,var(--tc) 32%,transparent)}
 .prog{background:var(--glass-tab);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:inset 0 1px 0 var(--hi)}
 
+/* Nút hiện/ẩn căn đã loại ở hàng chip trạng thái: viền nét đứt, chữ phụ khi chưa bật */
+.chip.oth:not([aria-pressed="true"]){border-style:dashed;color:var(--mute)}
+
 /* Máy bật "giảm trong suốt" hoặc không có backdrop-filter: nền đặc, bỏ nền aurora */
 @media (prefers-reduced-transparency:reduce){
   :root{--surface:var(--surface-solid);--glass-tab:var(--surface-solid);--glass-bar:var(--bg);--glass-pop:var(--surface-solid);--hi:transparent;--sheen:transparent;--gb:0px;--gd:0px}
@@ -827,7 +830,7 @@ var CS={id:"",cur:null,dirty:false,t:null,q:Promise.resolve(),upN:0,saveN:0,err:
 })();
 var TB={};Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){TB[b.dataset.tab]=b});
 var ST=[["new","Mới tìm"],["contact","Đã liên hệ"],["seen","Đã xem"],["won","Chốt"],["out","Loại"]];
-var items=[],fst="",editId=null;
+var items=[],fst="",editId=null,showOut=false;   /* showOut: hiện cả căn đã loại trong danh sách "Tất cả" (mặc định ẩn) */
 var $=function(i){return document.getElementById(i)};
 var DR=[["add:today","Thêm · hôm nay"],["add:p7","Thêm · 7 ngày qua"],["add:p30","Thêm · 30 ngày qua"],["vd:today","Hẹn xem · hôm nay"],["vd:n7","Hẹn xem · 7 ngày tới"],["vd:p7","Hẹn xem · 7 ngày qua"],["lh:today","Liên hệ · hôm nay"],["lh:p7","Liên hệ · 7 ngày qua"],["lh:p30","Liên hệ · 30 ngày qua"],["custom","Chọn khoảng…"]];
 ["drg","mrg"].forEach(function(i){$(i).insertAdjacentHTML("beforeend",DR.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join(""))});
@@ -1108,7 +1111,9 @@ function buildSt(base,elId,curF){
   elId=elId||"chips";curF=curF===undefined?fst:curF;
   var c={};
   base.forEach(function(it){var k=it.st||"new";c[k]=(c[k]||0)+1});
-  var h=[["","Tất cả"]].concat(ST).map(function(x){return '<button type="button" class="chip" data-f="'+x[0]+'" aria-pressed="'+(curF===x[0])+'">'+x[1]+'<b>'+(x[0]?(c[x[0]]||0):base.length)+'</b></button>'}).join("");
+  var lst=elId==="chips",no=c.out||0,hide=lst&&!showOut&&curF==="";
+  var h=[["","Tất cả"]].concat(ST).map(function(x){return '<button type="button" class="chip" data-f="'+x[0]+'" aria-pressed="'+(curF===x[0])+'">'+x[1]+'<b>'+(x[0]?(c[x[0]]||0):(hide?base.length-no:base.length))+'</b></button>'}).join("");
+  if(lst&&curF===""&&no)h+='<button type="button" class="chip oth" data-o="1" aria-pressed="'+showOut+'">'+(showOut?"Ẩn căn đã loại":"Hiện căn đã loại")+'<b>'+no+'</b></button>';
   var el=$(elId);if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
 }
 function buildDist(sel,arr){
@@ -1193,15 +1198,16 @@ function render(){
   }
   var q=$("q").value.trim().toLowerCase();
   var fs=real?"":fst,rsV=real?$("rsel").value:"",drV=$("drg").value;
-  var preKey=dataRev+"|"+listUiRev+"|"+(canW?1:0)+"|"+listLim+"|"+tab+"|"+q+"|"+$("fdist").value+"|"+$("fward").value+"|"+$("ftw").value+"|"+drV+"|"+$("dty").value+"|"+$("df").value+"|"+$("dt").value+"|"+fs+"|"+$("fsort").value+"|"+rsV+(drV?"|"+ymd(new Date()):"");
+  var preKey=dataRev+"|"+listUiRev+"|"+(canW?1:0)+"|"+listLim+"|"+tab+"|"+q+"|"+$("fdist").value+"|"+$("fward").value+"|"+$("ftw").value+"|"+drV+"|"+$("dty").value+"|"+$("df").value+"|"+$("dt").value+"|"+fs+(showOut?"|o":"")+"|"+$("fsort").value+"|"+rsV+(drV?"|"+ymd(new Date()):"");
   if(listRenderedKey===preKey){hlRe();moreSoon();return}
   var src=tab==="fav"?items.filter(function(i){return i.fv&&i.st!=="out"}):real?items.filter(function(i){return i.st==="seen"}):items;
   if(real)buildReal(src);
   var v=dget("drg","dty","df","dt");v.fd=$("fdist").value;v.so=$("fsort").value;
   buildDist($("fdist"),src);buildWardF($("fward"),src,v.fd);v.fw=$("fward").value;buildTowerF($("ftw"),src,v.fd,v.fw);v.tw=$("ftw").value;var base=src.filter(function(it){return passG(it,q,v)});if(!real)buildSt(base);ftBadge("fft",(v.fd?1:0)+(v.fw?1:0)+(v.tw?1:0)+(v.r?1:0)+(v.so?1:0));$("clr").hidden=!(v.fd||v.fw||v.tw||v.r||v.so||fs);
-  var sig=[tab,q,v.fd,v.fw,v.tw,v.r,v.ty,v.a,v.b,fs,v.so,real?$("rsel").value:""].join("|");if(sig!==listSig){listSig=sig;listLim=PAGE}
+  var sig=[tab,q,v.fd,v.fw,v.tw,v.r,v.ty,v.a,v.b,fs,showOut?1:0,v.so,real?$("rsel").value:""].join("|");if(sig!==listSig){listSig=sig;listLim=PAGE}
   var rKey=dataRev+"|"+listUiRev+"|"+(canW?1:0)+"|"+listLim+"|"+sig+(v.r?"|"+ymd(new Date()):"");
-  var list=fs?base.filter(function(it){return (it.st||"new")===fs}):base.slice();
+  var hideOut=tab==="list"&&!showOut&&!fs;
+  var list=fs?base.filter(function(it){return (it.st||"new")===fs}):(hideOut?base.filter(function(it){return it.st!=="out"}):base.slice());
   if(real&&$("rsel").value)list=list.filter(function(it){return it.id===$("rsel").value});
   var dty=(real&&!v.r)?"vd":v.ty,dcnt={};
   list.sort(function(a,b){return sortCmp(a,b,v.so,dty)});
@@ -1211,7 +1217,7 @@ function render(){
   lc.hidden=!(total>PAGE);if(total>PAGE)lc.textContent="Đang hiển thị "+list.length+" / "+total+" căn";
   lm.hidden=list.length>=total;if(!lm.hidden)$("lmb").textContent="Hiện thêm "+Math.min(PAGE,total-list.length)+" căn (còn "+(total-list.length)+")";
   if(!total){
-    setListChunks([real&&!src.length?'<div class="empty"><p>Chưa có căn nào ở trạng thái "Đã xem". Khi bạn chuyển một căn sang "Đã xem", căn đó sẽ hiện ở đây để xem ảnh gốc, ảnh đi xem và ảnh hư hỏng.</p></div>':tab==="fav"&&!src.length?'<div class="empty"><p>Chưa có căn yêu thích. Bấm ♡ cạnh tên căn ở tab Danh sách để thêm vào đây.</p></div>':'<div class="empty"><p>'+(src.length?"Không có căn nào khớp bộ lọc.":"Chưa có căn nào. Thêm căn đầu tiên bạn tìm được.")+'</p>'+(items.length||!canW?"":'<button class="btn p" data-act="add">+ Thêm nhà</button>')+'</div>']);
+    setListChunks([real&&!src.length?'<div class="empty"><p>Chưa có căn nào ở trạng thái "Đã xem". Khi bạn chuyển một căn sang "Đã xem", căn đó sẽ hiện ở đây để xem ảnh gốc, ảnh đi xem và ảnh hư hỏng.</p></div>':tab==="fav"&&!src.length?'<div class="empty"><p>Chưa có căn yêu thích. Bấm ♡ cạnh tên căn ở tab Danh sách để thêm vào đây.</p></div>':'<div class="empty"><p>'+(src.length?(hideOut&&base.length?"Các căn khớp đều đã loại. Bấm “Hiện căn đã loại” để xem.":"Không có căn nào khớp bộ lọc."):"Chưa có căn nào. Thêm căn đầu tiên bạn tìm được.")+'</p>'+(items.length||!canW?"":'<button class="btn p" data-act="add">+ Thêm nhà</button>')+'</div>']);
     listRenderedKey=rKey;
     return;
   }
@@ -1561,8 +1567,8 @@ $("dv").onclick=function(e){var t=e.target,id=this.dataset.id;
 function openLb(img){if(window.Img)Img.openLb(img)}
 ["fdist","fward","ftw","fsort","dty","drg","df","dt"].forEach(function(i){$(i).onchange=render});
 $("drg").addEventListener("change",function(){$("cust").hidden=$("drg").value!=="custom"});
-$("chips").onclick=function(e){var b=e.target.closest("[data-f]");if(b){fst=b.dataset.f;render()}};
-$("clr").onclick=function(){fst="";$("fdist").value="";$("fward").value="";$("ftw").value="";$("drg").value="";$("fsort").value="";$("df").value="";$("dt").value="";$("cust").hidden=true;render()};
+$("chips").onclick=function(e){if(e.target.closest("[data-o]")){showOut=!showOut;render();return}var b=e.target.closest("[data-f]");if(b){fst=b.dataset.f;render()}};
+$("clr").onclick=function(){fst="";showOut=false;$("fdist").value="";$("fward").value="";$("ftw").value="";$("drg").value="";$("fsort").value="";$("df").value="";$("dt").value="";$("cust").hidden=true;render()};
 
 var PARTS={1:{h:"💬 PHẦN 1 · HỎI KHI TRAO ĐỔI",d:"Hỏi qua Zalo / điện thoại trước khi đi xem. Chạm ✓ nếu câu trả lời ổn, ✕ nếu không ổn."},2:{h:"👀 PHẦN 2 · ĐI THỰC TẾ",d:"Phải tận mắt nhìn, tự thử, tự nghe. Chạm ✓ nếu đạt, ✕ nếu có lỗi."}};
 var CK=[
@@ -1784,6 +1790,7 @@ function showInList(id){
     var reveal=function(){var c=find(),n=0;while(!c&&!$("lmore").hidden&&n++<60){listLim+=PAGE;render();c=find()}return c};
     var c=reveal();
     if(!c){ /* căn đang bị bộ lọc ẩn: xóa bộ lọc rồi thử lại */
+      var fi=findItem(id);if(fi&&fi.st==="out")showOut=true;
       fst="";$("q").value="";$("fdist").value="";$("fward").value="";$("ftw").value="";$("drg").value="";$("df").value="";$("dt").value="";$("cust").hidden=true;
       render();c=reveal()}
     if(c){jumpTo(c);hlEl(c,sel)}
