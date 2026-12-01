@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Gõ XOA để xác nhận xoá TẤT CẢ Release và tag v*'
+        description: 'Gõ pass để xác nhận xoá TẤT CẢ Release và tag v*'
         required: true
 
 permissions:
