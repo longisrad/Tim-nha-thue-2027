@@ -287,7 +287,27 @@ var CSS2=[
 ".dpsc-a .dpsc-no.on{background:var(--danger);border-color:var(--danger);color:#fff}",
 "@media (prefers-reduced-motion:reduce){.dpbtn,#dupd,#dupd *,.dpz,.dpz *{animation:none!important;transition:none!important}}"
 ].join("\n");
-var DLG="<dialog id=\"dupd\"><div class=\"form\" id=\"dupmain\">\n  <div class=\"dpmhdr\"><div class=\"dpmhdr-t\"><h2>Kiểm tra trùng</h2><p class=\"pm\" id=\"dupsum\"></p></div><button type=\"button\" class=\"xc\" id=\"dupx3\" aria-label=\"Đóng\"></button></div>\n  <div class=\"dpctl\"><div class=\"dpact\"><div class=\"foot2\"><button class=\"btn p dpsmbtn\" type=\"button\" id=\"dupsmartbtn\">✨ Quét thông minh</button><button class=\"btn dpnorm\" type=\"button\" id=\"dupimg\">Quét thường</button><button class=\"btn\" type=\"button\" id=\"dupstop\" hidden>Dừng</button></div></div><div class=\"dpb\" id=\"dupbar\" hidden><i></i></div><p class=\"pm\" id=\"dupm\" role=\"status\"></p></div>\n  <details class=\"dpcfg\"><summary id=\"dupcfgbtn\"><span class=\"dpcfg-l\"><svg class=\"dpcfg-ic\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg><span>Cài đặt</span></span><span class=\"dpcfg-r\"><span class=\"dpcfg-tag\" id=\"dupcfgtag\"></span><span class=\"dpcfg-ar\" aria-hidden=\"true\">▾</span></span></summary><div class=\"dpset\"><div class=\"dpsens dpfull\"><label for=\"dupsens\">Độ nhạy ảnh</label><div class=\"dpsens-row\"><select id=\"dupsens\"><option value=\"87\">Ít nhầm · 87%</option><option value=\"80\" selected>Vừa · 80%</option><option value=\"77\">Nhạy · 77%</option><option value=\"73\">Rất nhạy · 73%</option><option value=\"custom\">Tùy chỉnh</option></select><input id=\"dupth\" type=\"number\" inputmode=\"numeric\" min=\"66\" max=\"99\" step=\"1\" aria-label=\"Ngưỡng giống (%)\"></div></div>\n  <div class=\"dpsens dpfull\"><label for=\"dupmm\">Xác minh vùng xám</label><select id=\"dupmm\"><option value=\"3\" selected>Patch Token + MaxSim + Spatial + CSLS (mặc định)</option><option value=\"4\">Kỹ nhất (Patch + Spatial + Trung tâm + CSLS)</option><option value=\"2\">Trung tâm 75% + CSLS (Multi-crop)</option><option value=\"0\">Tắt (Chỉ DINOv3)</option></select></div>\n  <div class=\"dpsens\"><label for=\"dupimgv\">Xem ảnh</label><select id=\"dupimgv\"><option value=\"manual\" selected>Bấm để mở · 2 cột (mặc định)</option><option value=\"both\">Mở sẵn · 2 cột</option><option value=\"stack\">Mở sẵn · xếp chồng</option></select></div>\n  <div class=\"dpsens\"><label for=\"dupres\">Độ phân giải</label><select id=\"dupres\"><option value=\"192\">192 · nhanh</option><option value=\"224\" selected>224 · mặc định</option><option value=\"256\">256</option><option value=\"288\">288</option><option value=\"320\">320 · chi tiết</option></select></div>\n  <div class=\"dpsens\"><label for=\"duppre\">Độ chính xác</label><select id=\"duppre\"><option value=\"16\" selected>fp16 · nhanh</option><option value=\"32\">fp32 · chính xác hơn</option></select></div>\n  <div class=\"dpsens\"><label for=\"dupdev\">Thiết bị</label><select id=\"dupdev\"><option value=\"auto\" selected>Tự động (GPU nếu có)</option><option value=\"cpu\">Chỉ CPU</option></select></div>\n  <div class=\"dpsens\"><label for=\"dupbn\">Batch</label><select id=\"dupbn\"><option value=\"0\">Tự động</option><option value=\"1\">1</option><option value=\"2\">2</option><option value=\"4\" selected>4</option><option value=\"8\">8</option></select></div>\n  <div class=\"dpsens\"><label for=\"duppace\">Nhịp quét</label><select id=\"duppace\"><option value=\"0\">Nhanh nhất</option><option value=\"0.6\" selected>Cân bằng</option><option value=\"1.5\">Mát máy</option></select></div>\n  <p class=\"dpst dpfull\" id=\"dupengnote\" hidden></p>\n  <div class=\"dpanact dpfull\" id=\"dupanact\" hidden><button type=\"button\" class=\"btn p\" id=\"dupapplyrec\">Áp dụng gợi ý</button></div>\n  <p class=\"dpst dpfull\" id=\"dupretnote\" hidden></p>\n  <div class=\"dpan dpfull\" id=\"dupandet\" hidden></div>\n  <div class=\"dpcfgact dpfull\"><label class=\"dpopt\"><input type=\"checkbox\" id=\"dupnoout\" checked><span>Bỏ qua căn Loại</span></label><div class=\"dpcfgbtns\"><button type=\"button\" class=\"btn\" id=\"dupanalyze\">Phân tích đa ngưỡng</button><button type=\"button\" class=\"btn\" id=\"duprst\">Đặt lại</button><button type=\"button\" class=\"btn p\" id=\"dupsave\">Lưu &amp; quét lại ảnh</button></div></div></div></details>\n  <div class=\"dpbar2\" id=\"duplinks\" hidden><button type=\"button\" class=\"dptogbtn\" id=\"duptog\" hidden></button></div>\n  <div class=\"dpignbar\" id=\"dupignbar\" hidden><span class=\"dpign-t\">Không phải trùng</span><button type=\"button\" class=\"dpignbtn\" id=\"dupigntog\" hidden></button></div>\n  <div class=\"dpviewbar\" id=\"dupviewbar\" hidden><div class=\"dpseg\" role=\"tablist\" aria-label=\"Kiểu hiển thị\"><button type=\"button\" class=\"dpsegbtn\" id=\"dupvpair\" aria-pressed=\"true\">Theo cặp</button><button type=\"button\" class=\"dpsegbtn\" id=\"dupvclust\" aria-pressed=\"false\">Cụm liền kề</button></div><button type=\"button\" class=\"dpapply\" id=\"dupapplyord\" hidden>Xếp liền kề ra danh sách</button></div>\n  <div class=\"dpsmart\" id=\"dupsmart\" hidden></div>\n  <div id=\"dupl\"></div>\n  <div class=\"foot\"><button class=\"btn p\" type=\"button\" id=\"dupx\">Đóng</button></div>\n</div><div class=\"form\" id=\"dupignview\" hidden>\n  <div class=\"dphead\"><button type=\"button\" class=\"btn\" id=\"dupback\">← Quay lại</button><h2>Không phải trùng</h2></div>\n  <p class=\"pm\" id=\"dupignsum\"></p>\n  <button type=\"button\" class=\"link\" id=\"dupignclr\" hidden>Khôi phục tất cả về danh sách kiểm tra</button>\n  <div id=\"dupignl\"></div>\n  <div class=\"foot\"><button class=\"btn\" type=\"button\" id=\"dupback2\">← Quay lại</button><button class=\"btn p\" type=\"button\" id=\"dupx2\">Đóng</button></div>\n</div><div class=\"dpz\" id=\"dupz\" hidden><div class=\"dpzb\"><div class=\"dpzhdr\"><p class=\"dpzt\" id=\"dupzt\"></p><button type=\"button\" class=\"dpzlay\" id=\"dupzlay\">Xếp dọc</button><button type=\"button\" class=\"xc\" id=\"dupzx2\" aria-label=\"Đóng\"></button></div><div class=\"dpzm\" id=\"dupzm\" hidden></div><div class=\"dpzg\" id=\"dupzg\"><div class=\"dpzcol\"><div class=\"dpzstage\"><img id=\"dupz1\" alt=\"Ảnh căn 1\"><span class=\"dpzempty\" id=\"dupze1\" hidden>Chưa có ảnh</span></div><div class=\"dpzmeta\"><b id=\"dupz1n\"></b><small id=\"dupz1m\"></small></div><div class=\"dpzctrl\" id=\"dupzc1\" hidden><button type=\"button\" id=\"dupz1prev\" aria-label=\"Ảnh trước căn 1\">‹</button><span id=\"dupz1c\"></span><button type=\"button\" id=\"dupz1next\" aria-label=\"Ảnh sau căn 1\">›</button></div></div><div class=\"dpzcol\"><div class=\"dpzstage\"><img id=\"dupz2\" alt=\"Ảnh căn 2\"><span class=\"dpzempty\" id=\"dupze2\" hidden>Chưa có ảnh</span></div><div class=\"dpzmeta\"><b id=\"dupz2n\"></b><small id=\"dupz2m\"></small></div><div class=\"dpzctrl\" id=\"dupzc2\" hidden><button type=\"button\" id=\"dupz2prev\" aria-label=\"Ảnh trước căn 2\">‹</button><span id=\"dupz2c\"></span><button type=\"button\" id=\"dupz2next\" aria-label=\"Ảnh sau căn 2\">›</button></div></div></div><div class=\"dpzact\" id=\"dupzact\"><button type=\"button\" class=\"dpchk\" id=\"dupzyes\" hidden>Trùng</button><button type=\"button\" class=\"dpno\" id=\"dupzign\">Không phải trùng</button><button type=\"button\" class=\"dpdel\" id=\"dupzdel1\">Xóa căn 1</button><button type=\"button\" class=\"dpdel\" id=\"dupzdel2\">Xóa căn 2</button></div><div class=\"foot\"><button class=\"btn p\" type=\"button\" id=\"dupzx\">Đóng</button></div></div></div><div class=\"dpundo\" id=\"dupundo\" hidden><span id=\"dupundot\"></span><button type=\"button\" id=\"dupundob\">↶ Hoàn tác</button><button type=\"button\" id=\"dupundox\" aria-label=\"Ẩn\">✕</button></div></dialog>";
+var CSS4=[
+".dpmore{position:relative;display:inline-block}",
+".dpmore>summary{list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none}",
+".dpmore>summary::-webkit-details-marker,.dpmore>summary::marker{display:none;content:\"\"}",
+".dpmore>summary.dpimgbtn{min-width:34px;justify-content:center;font-size:16px;line-height:1;padding:3px 10px;min-height:30px}",
+".dpmore[open]>summary.dpimgbtn{background:var(--s-new);border-color:var(--s-new);color:var(--surface)}",
+".dpmorepop{position:absolute;z-index:6;right:0;top:100%;margin-top:4px;min-width:150px;display:grid;gap:6px;padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.18)}",
+".dpmorepop button{width:100%;text-align:left;min-height:32px}",
+".dpscanmore>summary{min-width:40px;justify-content:center}",
+".dpscanmore .dpmorepop{left:0;right:auto}",
+".dpa .dpno{flex:none}",
+".dpchev{color:var(--mute);font-weight:700;margin-left:2px}",
+".dpadv{grid-column:1/-1}",
+".dpadv>summary{cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none;font-size:var(--fs-s);font-weight:700;color:var(--mute);min-height:28px;display:flex;align-items:center}",
+".dpadv>summary::-webkit-details-marker{display:none}",
+".dpadv>summary::before{content:\"▸\";margin-right:6px}",
+".dpadv[open]>summary::before{content:\"▾\"}",
+".dpadvset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding-top:6px}",
+".dpadvset .dpfull{grid-column:1/-1}"
+].join("\n");
+var DLG="<dialog id=\"dupd\"><div class=\"form\" id=\"dupmain\">\n  <div class=\"dpmhdr\"><div class=\"dpmhdr-t\"><h2>Kiểm tra trùng</h2><p class=\"pm\" id=\"dupsum\"></p></div><button type=\"button\" class=\"xc\" id=\"dupx3\" aria-label=\"Đóng\"></button></div>\n  <div class=\"dpctl\"><div class=\"dpact\"><div class=\"foot2\"><button class=\"btn p dpsmbtn\" type=\"button\" id=\"dupsmartbtn\">✨ Quét thông minh</button><details class=\"dpmore dpscanmore\"><summary class=\"btn dpnorm\" aria-label=\"Cách quét khác\" title=\"Cách quét khác\">⋯</summary><div class=\"dpmorepop\"><button class=\"btn dpnorm\" type=\"button\" id=\"dupimg\">Quét thường</button></div></details><button class=\"btn\" type=\"button\" id=\"dupstop\" hidden>Dừng</button></div></div><div class=\"dpb\" id=\"dupbar\" hidden><i></i></div><p class=\"pm\" id=\"dupm\" role=\"status\"></p></div>\n  <details class=\"dpcfg\"><summary id=\"dupcfgbtn\"><span class=\"dpcfg-l\"><svg class=\"dpcfg-ic\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg><span>Cài đặt</span></span><span class=\"dpcfg-r\"><span class=\"dpcfg-tag\" id=\"dupcfgtag\"></span><span class=\"dpcfg-ar\" aria-hidden=\"true\">▾</span></span></summary><div class=\"dpset\"><div class=\"dpsens dpfull\"><label for=\"dupsens\">Độ nhạy ảnh</label><div class=\"dpsens-row\"><select id=\"dupsens\"><option value=\"87\">Ít nhầm · 87%</option><option value=\"80\" selected>Vừa · 80%</option><option value=\"77\">Nhạy · 77%</option><option value=\"73\">Rất nhạy · 73%</option><option value=\"custom\">Tùy chỉnh</option></select><input id=\"dupth\" type=\"number\" inputmode=\"numeric\" min=\"66\" max=\"99\" step=\"1\" aria-label=\"Ngưỡng giống (%)\"></div></div>\n  <div class=\"dpsens\"><label for=\"dupimgv\">Xem ảnh</label><select id=\"dupimgv\"><option value=\"manual\" selected>Bấm để mở · 2 cột (mặc định)</option><option value=\"both\">Mở sẵn · 2 cột</option><option value=\"stack\">Mở sẵn · xếp chồng</option></select></div>\n  <details class=\"dpadv dpfull\"><summary>Nâng cao</summary><div class=\"dpadvset\">\n  <div class=\"dpsens\"><label for=\"dupres\">Độ phân giải</label><select id=\"dupres\"><option value=\"192\">192 · nhanh</option><option value=\"224\" selected>224 · mặc định</option><option value=\"256\">256</option><option value=\"288\">288</option><option value=\"320\">320 · chi tiết</option></select></div>\n  <div class=\"dpsens\"><label for=\"duppre\">Độ chính xác</label><select id=\"duppre\"><option value=\"16\" selected>fp16 · nhanh</option><option value=\"32\">fp32 · chính xác hơn</option></select></div>\n  <div class=\"dpsens\"><label for=\"dupdev\">Thiết bị</label><select id=\"dupdev\"><option value=\"auto\" selected>Tự động (GPU nếu có)</option><option value=\"cpu\">Chỉ CPU</option></select></div>\n  <div class=\"dpsens\"><label for=\"dupbn\">Batch</label><select id=\"dupbn\"><option value=\"0\">Tự động</option><option value=\"1\">1</option><option value=\"2\">2</option><option value=\"4\" selected>4</option><option value=\"8\">8</option></select></div>\n  <div class=\"dpsens\"><label for=\"duppace\">Nhịp quét</label><select id=\"duppace\"><option value=\"0\">Nhanh nhất</option><option value=\"0.6\" selected>Cân bằng</option><option value=\"1.5\">Mát máy</option></select></div>\n  <div class=\"dpsens dpfull\"><label for=\"dupmm\">Xác minh vùng xám</label><select id=\"dupmm\"><option value=\"3\" selected>Patch Token + MaxSim + Spatial + CSLS (mặc định)</option><option value=\"4\">Kỹ nhất (Patch + Spatial + Trung tâm + CSLS)</option><option value=\"2\">Trung tâm 75% + CSLS (Multi-crop)</option><option value=\"0\">Tắt (Chỉ DINOv3)</option></select></div>\n\n  </div></details>\n  <p class=\"dpst dpfull\" id=\"dupengnote\" hidden></p>\n  <div class=\"dpanact dpfull\" id=\"dupanact\" hidden><button type=\"button\" class=\"btn p\" id=\"dupapplyrec\">Áp dụng gợi ý</button></div>\n  <p class=\"dpst dpfull\" id=\"dupretnote\" hidden></p>\n  <div class=\"dpan dpfull\" id=\"dupandet\" hidden></div>\n  <div class=\"dpcfgact dpfull\"><label class=\"dpopt\"><input type=\"checkbox\" id=\"dupnoout\" checked><span>Bỏ qua căn Loại</span></label><div class=\"dpcfgbtns\"><button type=\"button\" class=\"btn\" id=\"dupanalyze\">Phân tích đa ngưỡng</button><button type=\"button\" class=\"btn\" id=\"duprst\">Đặt lại</button><button type=\"button\" class=\"btn p\" id=\"dupsave\">Lưu &amp; quét lại ảnh</button></div></div></div></details>\n  <div class=\"dpbar2\" id=\"duplinks\" hidden><button type=\"button\" class=\"dptogbtn\" id=\"duptog\" hidden></button></div>\n  <div class=\"dpignbar\" id=\"dupignbar\" hidden><span class=\"dpign-t\">Không phải trùng</span><button type=\"button\" class=\"dpignbtn\" id=\"dupigntog\" hidden></button></div>\n  <div class=\"dpviewbar\" id=\"dupviewbar\" hidden><div class=\"dpseg\" role=\"tablist\" aria-label=\"Kiểu hiển thị\"><button type=\"button\" class=\"dpsegbtn\" id=\"dupvpair\" aria-pressed=\"true\">Theo cặp</button><button type=\"button\" class=\"dpsegbtn\" id=\"dupvclust\" aria-pressed=\"false\">Cụm liền kề</button></div><button type=\"button\" class=\"dpapply\" id=\"dupapplyord\" hidden>Xếp liền kề ra danh sách</button></div>\n  <div class=\"dpsmart\" id=\"dupsmart\" hidden></div>\n  <div id=\"dupl\"></div>\n  <div class=\"foot\"><button class=\"btn p\" type=\"button\" id=\"dupx\">Đóng</button></div>\n</div><div class=\"form\" id=\"dupignview\" hidden>\n  <div class=\"dphead\"><button type=\"button\" class=\"btn\" id=\"dupback\">← Quay lại</button><h2>Không phải trùng</h2></div>\n  <p class=\"pm\" id=\"dupignsum\"></p>\n  <button type=\"button\" class=\"link\" id=\"dupignclr\" hidden>Khôi phục tất cả về danh sách kiểm tra</button>\n  <div id=\"dupignl\"></div>\n  <div class=\"foot\"><button class=\"btn\" type=\"button\" id=\"dupback2\">← Quay lại</button><button class=\"btn p\" type=\"button\" id=\"dupx2\">Đóng</button></div>\n</div><div class=\"dpz\" id=\"dupz\" hidden><div class=\"dpzb\"><div class=\"dpzhdr\"><p class=\"dpzt\" id=\"dupzt\"></p><button type=\"button\" class=\"dpzlay\" id=\"dupzlay\">Xếp dọc</button><button type=\"button\" class=\"xc\" id=\"dupzx2\" aria-label=\"Đóng\"></button></div><div class=\"dpzm\" id=\"dupzm\" hidden></div><div class=\"dpzg\" id=\"dupzg\"><div class=\"dpzcol\"><div class=\"dpzstage\"><img id=\"dupz1\" alt=\"Ảnh căn 1\"><span class=\"dpzempty\" id=\"dupze1\" hidden>Chưa có ảnh</span></div><div class=\"dpzmeta\"><b id=\"dupz1n\"></b><small id=\"dupz1m\"></small></div><div class=\"dpzctrl\" id=\"dupzc1\" hidden><button type=\"button\" id=\"dupz1prev\" aria-label=\"Ảnh trước căn 1\">‹</button><span id=\"dupz1c\"></span><button type=\"button\" id=\"dupz1next\" aria-label=\"Ảnh sau căn 1\">›</button></div></div><div class=\"dpzcol\"><div class=\"dpzstage\"><img id=\"dupz2\" alt=\"Ảnh căn 2\"><span class=\"dpzempty\" id=\"dupze2\" hidden>Chưa có ảnh</span></div><div class=\"dpzmeta\"><b id=\"dupz2n\"></b><small id=\"dupz2m\"></small></div><div class=\"dpzctrl\" id=\"dupzc2\" hidden><button type=\"button\" id=\"dupz2prev\" aria-label=\"Ảnh trước căn 2\">‹</button><span id=\"dupz2c\"></span><button type=\"button\" id=\"dupz2next\" aria-label=\"Ảnh sau căn 2\">›</button></div></div></div><div class=\"dpzact\" id=\"dupzact\"><button type=\"button\" class=\"dpchk\" id=\"dupzyes\" hidden>Trùng</button><button type=\"button\" class=\"dpno\" id=\"dupzign\">Không phải trùng</button><button type=\"button\" class=\"dpdel\" id=\"dupzdel1\">Xóa căn 1</button><button type=\"button\" class=\"dpdel\" id=\"dupzdel2\">Xóa căn 2</button></div><div class=\"foot\"><button class=\"btn p\" type=\"button\" id=\"dupzx\">Đóng</button></div></div></div><div class=\"dpundo\" id=\"dupundo\" hidden><span id=\"dupundot\"></span><button type=\"button\" id=\"dupundob\">↶ Hoàn tác</button><button type=\"button\" id=\"dupundox\" aria-label=\"Ẩn\">✕</button></div></dialog>";
 var TH=80,TH_MIN=66,VL=1,ALGO_VER=10,MIN=2,imgPairs=null,scanning=false,smRunning=false,stopFlag=false,cache={},cacheLoaded=false,cacheP=null,inflight={},LIMIT=50,limMain=50,limIgn=50,memo=null,syncT=0,showOne=false,showIgn=false,skipOut=true,skipLoaded=false,imgAutoMode="manual",imgModeLoaded=false,viewList=[],openSet={},openImgSet={},pairImgMode={},ignored={},ignLoaded=false,pairImgMsg={},zoomCmp=null,viewMode="pairs",lastGraph=null,lastRecTh=null;
 function hkOf(aId,bId){return aId<bId?(aId+"|"+bId):(bId+"|"+aId)}
 function simOf(m){return m.n!=null?m.n:Math.max(0,100-m.d)}
@@ -545,6 +565,8 @@ var WT={"Cùng link tin đăng":2};
    HUB (hubLim, cộng thêm theo số căn): ưu tiên chặn các cặp chỉ khớp 1 ảnh đơn lẻ (o.img.length===1) khi ảnh đó giống ≥HUB căn khác (<HUB_N%).
    Cặp trùng từ ≥2 ảnh riêng biệt trở lên (cụm nhiều sale cùng đăng 1 căn) được miễn trừ HUB trừ khi xung đột khu vực. */
 var HUB=3,HUB_N=90,HUB_STEP=100,HUB_MAX=12;
+/* SĐT sale xuất hiện ở hơn SP_HUB căn là số của người đăng hộ nhiều tin, không còn là bằng chứng trùng: bỏ khỏi so khớp (tránh cặp nhầm kiểu "cùng sale + tên chung chung") */
+var SP_HUB=5;
 /* Ngưỡng HUB tăng theo số căn: càng nhiều căn thì ảnh chung chung càng dễ giống ngẫu nhiên với nhiều căn khác.
    n<100 căn: 3 · 100-199: 4 · 200-299: 5 … tối đa HUB_MAX */
 function hubLim(n){return Math.min(HUB_MAX,HUB+Math.floor((n||0)/HUB_STEP))}
@@ -577,13 +599,13 @@ function oneToOnePairs(list,isNorm){
     usedA[sx]=1;usedB[sy]=1;out.push(r)});
   out.dropped=dropped;return out}
 function filterGenericImgs(P,n,thRef){
-  var hub={},lim=hubLim(n),tsBase=thRef||TH;
-  function rec(img,otherId,sim){var h=hub[img]||(hub[img]={});if(h[otherId]===undefined||sim>h[otherId])h[otherId]=sim}
+  var hub={},hubN={},lim=hubLim(n),tsBase=thRef||TH;
+  function rec(img,otherId,sim){var h=hub[img]||(hub[img]={});if(h[otherId]===undefined){hubN[img]=(hubN[img]||0)+1;h[otherId]=sim}else if(sim>h[otherId])h[otherId]=sim}
   Object.keys(P).forEach(function(k){
     var o=P[k];if(!o.img.length)return;
     o.img=oneToOnePairs(o.img,true);
     o.img.forEach(function(m){var s=simOf(m);rec(m.x,o.b.id,s);rec(m.y,o.a.id,s)})});
-  function hn(s){return hub[s]?Object.keys(hub[s]).length:0}
+  function hn(s){return hubN[s]||0}
   function secMax(s,skipId){
     var h=hub[s],mx=0;if(!h)return 0;
     Object.keys(h).forEach(function(id){if(id!==skipId&&h[id]>mx)mx=h[id]});
@@ -619,7 +641,9 @@ function activeItems(){loadSkip();return skipOut?items.filter(function(it){retur
 function textPairs(src){
   var sig=(skipOut?"1:":"0:")+src.map(itSig).join("\u0002");
   if(memo&&memo.sig===sig)return memo.list;
-  var F=src.map(feat),out=[],i,j,w,a,b;
+  var F=src.map(feat),out=[],i,j,w,a,b,spc=Object.create(null);
+  F.forEach(function(f){f.sp.forEach(function(q){spc[q]=(spc[q]||0)+1})});
+  F.forEach(function(f){if(f.sp.length)f.sp=f.sp.filter(function(q){return spc[q]<=SP_HUB})});
   for(i=0;i<F.length;i++)for(j=i+1;j<F.length;j++){w=cmp(F[i],F[j]);if(w.length){a=F[i].it;b=F[j].it;out.push(a.id<b.id?{a:a.id,b:b.id,why:w}:{a:b.id,b:a.id,why:w})}}
   memo={sig:sig,list:out};return out}
 /* ===== Graph Clustering & Sắp xếp liền kề (Connected Components + Weighted Louvain Modularity + MinLA Seriation) ===== */
@@ -1032,8 +1056,9 @@ function buildRaw(noPin){
     nSrc:src.length,
     nSkip:items.length-src.length
   }}
-function simText(d,k,ori,n){
+function simText(d,k,ori,n,full){
   var p=n!=null?n:Math.max(0,100-d);
+  if(!full)return p>=99?"Giống ~100%":"Giống "+p+"%";
   var tag=k==="pms"?"DINOv3 · Patch MaxSim + Spatial + Trung tâm + CSLS":k==="ps"?"DINOv3 · Patch MaxSim + Spatial + CSLS":k==="sp"?"DINOv3 · Spatial + CSLS":k==="pm"?"DINOv3 · Patch MaxSim + Trung tâm + CSLS":k==="pt"?"DINOv3 · Patch MaxSim + CSLS":k==="mc"?"DINOv3 · Trung tâm + CSLS":k==="cs"?"DINOv3 · CSLS":"DINOv3";
   return p>=99?"Giống ~100% ("+tag+")":"Giống "+p+"% ("+tag+")"}
 function goN(it,t){if(!t)return'<span class="dpe">Không có</span>';return'<span class="dpgo" data-goto="'+esc(it.id)+'" role="link" tabindex="0" title="Xem căn này trong Danh sách">'+esc(t)+'</span>'}
@@ -1042,16 +1067,19 @@ function linkH(u){var s=su(u);if(s)return'<a href="'+esc(s)+'" target="_blank" r
 function paText(it){var a=[];if(it.p!=null)a.push(fmt(it.p)+" tr");if(it.ar)a.push(fmt(it.ar)+" m²");return a.join(" · ")}
 function detailH(o,idx){
   function hasWhy(lb){return o.why.indexOf(lb)>=0}
+  function R(k,lb,va,vb,fa,fb){return{k:k,hit:hasWhy(lb),empty:!va&&!vb,a:fa,b:fb}}
+  var pa=paText(o.a),pb=paText(o.b),aa=addrOf(o.a)||o.a.a,ab=addrOf(o.b)||o.b.a;
   var rows=[
-    {k:"Tên căn",hit:hasWhy("Tên giống nhau"),a:goN(o.a,o.a.n),b:goN(o.b,o.b.n)},
-    {k:"Địa chỉ",hit:hasWhy("Cùng địa chỉ"),a:txtH(addrOf(o.a)||o.a.a),b:txtH(addrOf(o.b)||o.b.a)},
-    {k:"Giá & diện tích",hit:hasWhy("Giá + diện tích giống nhau"),a:txtH(paText(o.a)),b:txtH(paText(o.b))},
-    {k:"SĐT chủ nhà",hit:hasWhy("Cùng SĐT chủ nhà"),a:txtH(o.a.ph),b:txtH(o.b.ph)},
-    {k:"SĐT sale",hit:hasWhy("Cùng SĐT sale"),a:txtH(o.a.sp),b:txtH(o.b.sp)},
-    {k:"Link tin đăng",hit:hasWhy("Cùng link tin đăng"),a:linkH(o.a.lk),b:linkH(o.b.lk)},
-    {k:"Link Google Maps",hit:hasWhy("Cùng link Google Maps"),a:linkH(o.a.mp),b:linkH(o.b.mp)},
-    {k:"Trạng thái",hit:false,a:txtH(stName(o.a.st||"new")),b:txtH(stName(o.b.st||"new"))}
+    {k:"Tên căn",hit:hasWhy("Tên giống nhau"),empty:false,a:goN(o.a,o.a.n),b:goN(o.b,o.b.n)},
+    R("Địa chỉ","Cùng địa chỉ",aa,ab,txtH(aa),txtH(ab)),
+    R("Giá & diện tích","Giá + diện tích giống nhau",pa,pb,txtH(pa),txtH(pb)),
+    R("SĐT chủ nhà","Cùng SĐT chủ nhà",o.a.ph,o.b.ph,txtH(o.a.ph),txtH(o.b.ph)),
+    R("SĐT sale","Cùng SĐT sale",o.a.sp,o.b.sp,txtH(o.a.sp),txtH(o.b.sp)),
+    R("Link tin đăng","Cùng link tin đăng",o.a.lk,o.b.lk,linkH(o.a.lk),linkH(o.b.lk)),
+    R("Link Google Maps","Cùng link Google Maps",o.a.mp,o.b.mp,linkH(o.a.mp),linkH(o.b.mp))
   ];
+  if((o.a.st||"new")!==(o.b.st||"new"))rows.push({k:"Trạng thái",hit:false,empty:false,a:txtH(stName(o.a.st||"new")),b:txtH(stName(o.b.st||"new"))});
+  rows=rows.filter(function(r){return r.hit||!r.empty});
   rows.sort(function(x,y){return(y.hit?1:0)-(x.hit?1:0)});
   var h='<div class="dpfs">';
   rows.forEach(function(r){
@@ -1061,7 +1089,7 @@ function detailH(o,idx){
   if(o.img.length){
     h+='<div class="dpi"><p class="dpil">Ảnh giống nhau ('+o.img.length+' cặp)</p><div class="dpig">';
     o.img.forEach(function(m,i){
-      h+='<button type="button" class="dpip" data-zoom="'+idx+':'+i+'"><span><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,300))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,300))+'"></span><small>'+esc(simText(m.d,m.k,m.o,m.n))+'</small></button>';
+      h+='<button type="button" class="dpip" data-zoom="'+idx+':'+i+'"><span><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,300))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,300))+'"></span><small title="'+esc(simText(m.d,m.k,m.o,m.n,true))+'">'+esc(simText(m.d,m.k,m.o,m.n))+'</small></button>';
     });
     h+='</div></div>';
   }
@@ -1121,28 +1149,33 @@ function imgCmpH(o,idx){
   if(mode!=="b")h+=colH(o.a,"a",imgsA,L.hitA,"Căn 1");
   if(mode!=="a")h+=colH(o.b,"b",imgsB,L.hitB,"Căn 2");
   return h+'</div>'}
-function rowH(it,idx,side,allowWrite){
+function rowH(it,idx,side){
   var k=it.st||"new",ad=addrOf(it);
-  return '<div class="dprow"><div class="dpr"><span class="dpt"><b class="dpgo" data-goto="'+esc(it.id)+'" role="link" tabindex="0" title="Xem căn này trong Danh sách">'+esc(it.n)+'</b><small>'+esc(ad||"Chưa có địa chỉ")+(it.p!=null?" · "+fmt(it.p)+" tr":"")+(it.ar?" · "+fmt(it.ar)+" m²":"")+'</small></span><span class="pill" style="--c:var(--s-'+esc(k)+');--bg2:var(--b-'+esc(k)+')">'+esc(stName(k))+'</span></div>'+(allowWrite?'<button type="button" class="dpedit" data-edit="'+esc(it.id)+'" title="Sửa thông tin căn này" aria-label="Sửa căn '+esc(it.n)+'">Sửa</button><button type="button" class="dpdel" data-del="'+idx+':'+side+'" title="Xóa căn này" aria-label="Xóa căn '+esc(it.n)+'">Xóa</button>':'')+'</div>'}
+  return '<div class="dprow"><div class="dpr"><span class="dpt"><b class="dpgo" data-goto="'+esc(it.id)+'" role="link" tabindex="0" title="Xem căn này trong Danh sách">'+esc(it.n)+'</b><small>'+esc(ad||"Chưa có địa chỉ")+(it.p!=null?" · "+fmt(it.p)+" tr":"")+(it.ar?" · "+fmt(it.ar)+" m²":"")+'</small></span><span class="pill" style="--c:var(--s-'+esc(k)+';--bg2:var(--b-'+esc(k)+')">'+esc(stName(k))+'</span></div></div>'}
+/* Menu ⋯ của thẻ cặp: các thao tác ít dùng (kiểm tra ảnh, sửa, xóa) gom lại để thẻ chỉ còn 2 nút chính */
+function moreH(o,idx,allowWrite,st){
+  var busy=!!(st&&st.busy),h='<details class="dpmore"><summary class="dpimgbtn" aria-label="Thêm thao tác" title="Thêm thao tác">⋯</summary><div class="dpmorepop">';
+  h+='<button type="button" class="dpchk" data-chkimg="'+idx+'"'+(busy?' disabled':'')+'>'+(busy?'Đang kiểm tra…':'Kiểm tra ảnh')+'</button>';
+  if(allowWrite)[["a",1],["b",2]].forEach(function(s){var it=o[s[0]];
+    h+='<button type="button" class="dpedit" data-edit="'+esc(it.id)+'" title="Sửa: '+esc(it.n)+'" aria-label="Sửa căn '+esc(it.n)+'">Sửa căn '+s[1]+'</button>'+
+       '<button type="button" class="dpdel" data-del="'+idx+':'+s[0]+'" title="Xóa: '+esc(it.n)+'" aria-label="Xóa căn '+esc(it.n)+'">Xóa căn '+s[1]+'</button>'});
+  return h+'</div></details>'}
 function pairH(o,idx,isIgn){
   var n=o.why.length,s=o.sc||0,k=o.a.id+"|"+o.b.id,isOpen=!!openSet[k],imgOpen=isImgOpen(k),allowDel=canWrite(),st=pairImgMsg[k];
   var na=houseImgs(o.a).length,nb=houseImgs(o.b).length,totImg=na+nb;
   var lbl=s>=3?"Gần như chắc chắn":s>=2?"Có thể trùng":o.img.length?"Trùng ảnh":"Trùng 1 điều kiện";
   var ts=0;o.why.forEach(function(w){if(w!=="img")ts+=WT[w]||1});var cc=isIgn?"gr":ih(o)?"im":ts>=2?"pu":"gr";
-  var h='<div class="dpc '+cc+'">'+rowH(o.a,idx,"a",allowDel)+rowH(o.b,idx,"b",allowDel)+'<p class="dpn" data-tog="'+idx+'">'+lbl+(n>1?' ('+n+' điều kiện)':'')+'</p><div class="dpw" data-tog="'+idx+'" title="Bấm để xem thông tin trùng">';
+  var h='<div class="dpc '+cc+'">'+rowH(o.a,idx,"a")+rowH(o.b,idx,"b")+'<p class="dpn" data-tog="'+idx+'" title="Bấm để xem thông tin trùng">'+lbl+(n>1?' ('+n+' điều kiện)':'')+' <span class="dpchev" aria-hidden="true">'+(isOpen?'▴':'▾')+'</span></p><div class="dpw" data-tog="'+idx+'" title="Bấm để xem thông tin trùng">';
   o.why.forEach(function(w){if(w!=="img")h+='<span>'+esc(w)+'</span>'});
   if(o.img.length)h+='<span class="im">'+o.img.length+' ảnh giống nhau</span>';
   h+='</div>';
   if(o.img.length)h+='<div class="dpm">'+o.img.slice(0,3).map(function(m,i){return '<div data-zoom="'+idx+':'+i+'" title="Bấm để phóng to"><img alt="Ảnh căn 1" loading="lazy" decoding="async" src="'+esc(imgSrc(m.x,200))+'"><img alt="Ảnh căn 2" loading="lazy" decoding="async" src="'+esc(imgSrc(m.y,200))+'"></div>'}).join("")+'</div>';
   h+='<div class="dpa">';
-  h+='<button type="button" class="dpchk" data-chkimg="'+idx+'"'+(st&&st.busy?' disabled':'')+'>'+(st&&st.busy?'Đang kiểm tra…':'Kiểm tra ảnh')+'</button>';
-  h+='<button type="button" class="dpimgbtn" data-imgtog="'+idx+'" aria-expanded="'+(totImg&&imgOpen?"true":"false")+'"'+(totImg?"":" disabled")+'>'+(totImg?(imgOpen?'Ẩn ảnh ('+na+' · '+nb+') ▴':'Xem ảnh ('+na+' · '+nb+') ▾'):'Không có ảnh')+'</button>';
-  h+='<button type="button" class="link dpv" data-tog="'+idx+'">'+(isOpen?"Ẩn thông tin":"Thông tin")+'</button></div>';
-  if(st&&st.text)h+='<p class="dpst'+(st.ok?' ok':st.bad?' bad':'')+'">'+esc(st.text)+'</p>';
-  h+='<div class="dpa-ign">';
   if(isIgn)h+='<button type="button" class="dpno undo" data-unign="'+idx+'">Khôi phục nghi trùng</button>';
   else h+='<button type="button" class="dpno" data-ign="'+idx+'">Không phải trùng</button>';
-  h+='</div>';
+  h+='<button type="button" class="dpimgbtn" data-imgtog="'+idx+'" aria-expanded="'+(totImg&&imgOpen?"true":"false")+'"'+(totImg?"":" disabled")+'>'+(totImg?(imgOpen?'Ẩn ảnh ('+na+' · '+nb+') ▴':'Xem ảnh ('+na+' · '+nb+') ▾'):'Không có ảnh')+'</button>';
+  h+=moreH(o,idx,allowDel,st)+'</div>';
+  if(st&&st.text)h+='<p class="dpst'+(st.ok?' ok':st.bad?' bad':'')+'">'+esc(st.text)+'</p>';
   h+='<div class="dpdet"'+(isOpen?"":" hidden")+'>'+(isOpen?detailH(o,idx):"")+'</div>';
   h+='<div class="dpimgs"'+(totImg&&imgOpen?"":" hidden")+'>'+(totImg&&imgOpen?imgCmpH(o,idx):"")+'</div>';
   return h+'</div>'}
@@ -1294,8 +1327,9 @@ function togglePair(el){
   var idx=+el.dataset.tog,o=viewList[idx];if(!o)return;
   var k=o.a.id+"|"+o.b.id;openSet[k]=!openSet[k];
   var card=el.closest(".dpc");if(!card)return;
-  var btn=card.querySelector(".dpv"),det=card.querySelector(".dpdet");
+  var btn=card.querySelector(".dpv"),det=card.querySelector(".dpdet"),chev=card.querySelector(".dpchev");
   if(btn)btn.textContent=openSet[k]?"Ẩn thông tin":"Thông tin";
+  if(chev)chev.textContent=openSet[k]?"▴":"▾";
   if(det){if(openSet[k]){det.innerHTML=detailH(o,idx);det.hidden=false}else det.hidden=true}}
 function toggleImgPair(el){
   var idx=+el.dataset.imgtog,o=viewList[idx];if(!o)return;
@@ -3665,7 +3699,7 @@ function init(nt){
   var nv=NT||window.NT;
   if(nv&&nv.v!==KV){skew("dup.js",nv.v);return}
   inited=true;
-  var st=document.createElement("style");st.textContent=CSS+CSS2+CSS3;document.head.appendChild(st);
+  var st=document.createElement("style");st.textContent=CSS+CSS2+CSS3+CSS4;document.head.appendChild(st);
   var box=document.createElement("div");box.innerHTML=DLG;document.body.appendChild(box.firstChild);
   var b=G("dupb"),h1=document.querySelector(".wrap h1")||document.querySelector("h1");
   if(!b){
@@ -3731,6 +3765,7 @@ function init(nt){
     if(e.key==="ArrowRight"){stepCmpZoom(zoomCmp.act||"a",1);e.preventDefault()}
     else if(e.key==="ArrowLeft"){stepCmpZoom(zoomCmp.act||"a",-1);e.preventDefault()}});
   G("dupd").addEventListener("load",function(e){var t=e.target;if(t&&t.tagName==="IMG"&&!t.classList.contains("dpl")&&!t.closest(".dpzstage"))t.classList.add("dpl")},true);
+  G("dupd").addEventListener("click",function(e){var ms=G("dupd").querySelectorAll("details.dpmore[open]"),i,tg=e.target;for(i=0;i<ms.length;i++)if(!ms[i].contains(tg)||(tg.closest&&tg.closest("button")&&tg.closest("button")!==ms[i].firstElementChild))ms[i].open=false});
   G("dupl").addEventListener("pointerdown",onPairDown,{passive:true});
   G("dupignl").addEventListener("pointerdown",onPairDown,{passive:true});
   document.addEventListener("visibilitychange",function(){if(document.hidden)flushIgnored();else{zPump();var dd=G("dupd");if(dd&&dd.open)pullIgnored(false)}});
