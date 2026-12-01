@@ -630,7 +630,10 @@ body::before{background:var(--glass-tab);-webkit-mask-image:linear-gradient(#000
   .tabs{margin:0 -14px var(--sp-2);padding:4px 14px 12px;top:var(--top);border:0;border-radius:0;box-shadow:none;background:var(--tabfill)}
   .dvbar,.foot{border-top-color:transparent}
   /* Hộp thoại (Kiểm tra trùng, Sao lưu/khôi phục, Kết nối, chi tiết căn, Debug...): nền đặc hơn thanh tab. Chỉnh độ đặc: đổi 82% */
-  dialog:not(#lb){background:color-mix(in srgb,var(--bg) 82%,transparent);box-shadow:inset 0 1px 0 var(--hi)}
+  :root{--dlgfill:color-mix(in srgb,var(--bg) 82%,transparent)}
+  dialog:not(#lb){background:var(--dlgfill);box-shadow:inset 0 1px 0 var(--hi)}
+  /* Thanh dính trong hộp thoại (nút Đóng / Hủy / Kết nối / Lưu ở cuối, thanh đầu của Kiểm tra trùng và Debug): cùng nền mỏng với thanh tab (--tabfill) nên gần như trong suốt, không thành dải đặc. Không dùng backdrop-filter ở đây: hộp thoại đang chạy hiệu ứng mở (mờ + trượt) là "backdrop root" nên blur chỉ lấy được chính nền hộp thoại, gây nháy nền đặc rồi mới trong */
+  dialog .dvbar,dialog .foot,dialog .dpan-h,dialog#dbgd .dbgst{background:var(--tabfill);-webkit-backdrop-filter:none;backdrop-filter:none}
   dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 }
 @media (prefers-reduced-transparency:reduce){.tabs{margin:0 -14px var(--sp-2);padding:4px 14px 12px;top:var(--top);border:0;border-radius:0;box-shadow:none}}
@@ -639,8 +642,11 @@ body::before{background:var(--glass-tab);-webkit-mask-image:linear-gradient(#000
    Chỉnh độ đậm: đổi 30% (viền thường) và 45% (viền ô nhập/nút). */
 dialog:not(#lb){--line:color-mix(in srgb,var(--ink) 30%,transparent);--line-2:color-mix(in srgb,var(--ink) 45%,transparent)}
 
-/* Nút thêm (+): cùng dải chuyển màu với tiêu đề (hồng → tím → xanh ngọc, trái sang phải), bóng phát sáng cùng tông */
-.btn.fab#add{background:linear-gradient(90deg,var(--g1),var(--g2),var(--g3));background-origin:border-box;background-clip:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 16px color-mix(in srgb,var(--g2) 50%,transparent),0 0 0 1px color-mix(in srgb,var(--g2) 40%,transparent)}
+/* Nút thêm (+): mặt nút chạy chéo 135° như cũ; phía sau là quầng sáng chuyển màu hồng → tím → xanh ngọc (90°) giống tiêu đề.
+   Quầng sáng và mặt nút là hai lớp giả (::before / ::after, z-index âm) vì box-shadow không vẽ được gradient. */
+.btn.fab#add{background:none;border:0;box-shadow:none;isolation:isolate}
+.btn.fab#add::before{content:"";position:absolute;inset:-2px;border-radius:50%;background:linear-gradient(90deg,var(--g1),var(--g2),var(--g3));filter:blur(11px);opacity:.7;z-index:-2;pointer-events:none}
+.btn.fab#add::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3));box-shadow:inset 0 1px 0 rgba(255,255,255,.35);z-index:-1;pointer-events:none}
 </style>
 </head>
 <body>
