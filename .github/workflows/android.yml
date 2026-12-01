@@ -68,12 +68,17 @@ jobs:
 
       - name: Đặt phiên bản (versionCode / versionName)
         id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG="$GITHUB_REF_NAME"
           else
-            VER=$(node -p "require('./package.json').version")
-            TAG="v${VER%.*}.${GITHUB_RUN_NUMBER}"
+            # Tag đếm từ v1.0.0: lấy số cuối lớn nhất đang có trong các tag v1.0.* rồi +1 (chưa có tag nào thì là v1.0.0)
+            BASE="1.0"   # đổi ở đây nếu muốn tăng bản chính/phụ (ví dụ 1.1 -> v1.1.0, v1.1.1, ...)
+            LAST=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v${BASE}." --paginate --jq '.[].ref' | sed "s#^refs/tags/v${BASE}\.##" | grep -E '^[0-9]+$' | sort -n | tail -1)
+            if [ -z "$LAST" ]; then PATCH=0; else PATCH=$((LAST+1)); fi
+            TAG="v${BASE}.${PATCH}"
           fi
           NAME="${TAG#v}"
           GRADLE=android/app/build.gradle
