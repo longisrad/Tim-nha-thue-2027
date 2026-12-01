@@ -420,10 +420,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #lb{touch-action:none}#lbi.zm{will-change:transform;cursor:grab}#lb.zt #lbi{transition:transform .2s ease,opacity .22s ease}
 #lb #lbz{width:auto;height:30px;border-radius:999px;padding:0 11px;font-size:12px;font-weight:700;line-height:1;left:calc(12px + env(safe-area-inset-left,0px));top:calc(19px + env(safe-area-inset-top,0px));transition:opacity .15s ease}#lb #lbz[hidden]{display:none}#lb.zg #lbz{opacity:0;pointer-events:none}
 #lb.busy #lbi{opacity:0}
-#lbs{position:fixed;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .2s;
+#lbs{position:fixed;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s linear .2s;
   background:conic-gradient(from 0deg,rgba(61,224,180,0),#3de0b4);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
-  filter:drop-shadow(0 0 8px rgba(61,224,180,.45));animation:lbspin .85s linear infinite}
-#lb.busy #lbs{opacity:1;transition-delay:.12s}
+  filter:drop-shadow(0 0 8px rgba(61,224,180,.45))}
+#lb.busy #lbs{opacity:1;visibility:visible;transition-delay:.12s,0s;animation:lbspin .85s linear infinite}
+#lbi.a-open,#lbi.a-next,#lbi.a-prev{will-change:transform,opacity}
 #lbi.a-open{animation:lbopen .26s cubic-bezier(.16,1,.3,1)}
 #lbi.a-next{animation:lbnext .22s cubic-bezier(.16,1,.3,1)}
 #lbi.a-prev{animation:lbprev .22s cubic-bezier(.16,1,.3,1)}
@@ -563,9 +564,10 @@ body::before,.tabs,.prog,.dvbar,.foot,#totop{background:var(--glass-bar);-webkit
 /* Hộp thoại: nền kính bán trong suốt; độ mờ lấy từ ::backdrop phía sau nên không cần backdrop-filter trên chính hộp thoại */
 dialog:not(#lb){background:var(--glass-pop);border:1px solid var(--line);box-shadow:var(--sh),inset 0 1px 0 var(--hi)}
 dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#lb::backdrop{background:rgba(0,0,0,.72)}   /* xem ảnh lớn luôn nền tối */
+#lb::backdrop{background:rgba(0,0,0,.9);-webkit-backdrop-filter:none;backdrop-filter:none}   /* xem ảnh lớn luôn nền tối, không mờ lớp dưới */
 .menu{background:var(--glass-pop);-webkit-backdrop-filter:blur(var(--gd)) saturate(1.5);backdrop-filter:blur(var(--gd)) saturate(1.5);box-shadow:var(--sh),inset 0 1px 0 var(--hi)}
-.xc.ov,#lb button,.dvn{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.xc.ov,.dvn{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#lb button{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.62)}
 
 /* Thẻ: viền sáng mép trên + ánh kính chéo (dùng bóng inset vì content-visibility cắt bóng ngoài) */
 .card,.sx,.tp,.tw,details.sec{border-radius:16px}
@@ -635,7 +637,11 @@ body::before{background:var(--glass-tab);-webkit-mask-image:linear-gradient(#000
   /* Thanh dính trong hộp thoại (nút Đóng / Hủy / Kết nối / Lưu ở cuối, thanh đầu của Kiểm tra trùng và Debug): cùng nền mỏng với thanh tab (--tabfill) nên gần như trong suốt, không thành dải đặc. Không dùng backdrop-filter ở đây: hộp thoại đang chạy hiệu ứng mở (mờ + trượt) là "backdrop root" nên blur chỉ lấy được chính nền hộp thoại, gây nháy nền đặc rồi mới trong */
   dialog .dvbar,dialog .foot,dialog .dpan-h,dialog#dbgd .dbgst{background:var(--tabfill);-webkit-backdrop-filter:none;backdrop-filter:none}
   dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #lb::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+  html:has(#lb[open]) #dv::backdrop{opacity:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+html:has(#lb[open]) #dv{visibility:hidden}
+html:has(#lb[open]) #dv .dvmap{visibility:hidden}
 @media (prefers-reduced-transparency:reduce){.tabs{margin:0 -14px var(--sp-2);padding:4px 14px 12px;top:var(--top);border:0;border-radius:0;box-shadow:none}}
 
 /* Viền trong hộp thoại (ô nhập, thẻ, nút, chip, khung hộp thoại; cả dup.js / dbg.js vì chúng nằm trong dialog) đậm hơn phần còn lại của trang.
@@ -652,7 +658,7 @@ dialog:not(#lb){--line:color-mix(in srgb,var(--ink) 30%,transparent);--line-2:co
 dialog#dbgd,dialog#dbgd .dbgst{background:var(--bg)}
 dialog#dbgd .dbgst{-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
 <body>
 <div class="wrap">
   <div class="dphdr"><h1>Tìm nhà thuê</h1><div class="hdra"><button type="button" class="rfbtn" id="refbtn" aria-label="Đồng bộ dữ liệu" title="Đồng bộ dữ liệu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div></div>
@@ -1025,8 +1031,9 @@ window.addEventListener("resize",function(){if(menuB)placeMenu()},{passive:true}
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenus()});
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-menu]");if(b){e.preventDefault();toggleMenu(b);return}
+  var dm=e.target.closest(".menu [data-map]");if(dm){toggleMap(dm);closeMenus();return}
   if(!e.target.closest(".menu"))closeMenus();
-  else if(e.target.closest("a,button"))setTimeout(closeMenus,0)
+  else if(e.target.closest("a,button"))setTimeout(closeMenus,60)
 });
 IC.s_new='<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';IC.s_contact=IC.tel;
 IC.s_seen='<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -1037,7 +1044,11 @@ function stIc(k){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
 function ab(cls,ic,label,attrs,tag){return '<'+(tag||"a")+' class="ab '+cls+'" '+attrs+' aria-label="'+label+'" title="'+label+'"><svg class="ic i-'+ic+'" viewBox="0 0 24 24" aria-hidden="true">'+IC[ic]+'</svg><span>'+label+'</span></'+(tag||"a")+'>'}
 function ctc(role,ph){if(!ph)return"";var d=esc(ph.replace(/[^\d+]/g,"")),z=ph.replace(/\D/g,"").replace(/^84/,"0");
   return ab("tel","tel","Gọi",'href="tel:'+d+'"')+ab("zl","chat","Zalo",'target="_blank" rel="noopener" href="https://zalo.me/'+z+'"')}
-function toggleMap(b){var c=b.closest(".card"),ex=c.querySelector(".map");
+function toggleMap(b){
+  var m=b.closest(".menu"),h=m&&m._home;
+  var c=b.closest(".card")||(menuB&&menuB.closest(".card"))||(h&&h.closest(".card"));
+  if(!c)return;
+  var ex=c.querySelector(".map");
   if(ex){ex.remove();mapLbl(b,"Xem bản đồ");return}
   var f=document.createElement("iframe");f.className="map";f.loading="lazy";f.title="Bản đồ";
   f.src="https://maps.google.com/maps?q="+encodeURIComponent(b.dataset.map)+"&output=embed";
@@ -1265,9 +1276,9 @@ function cardH(it,big){
     h+='<div class="row acts">';
     if(it.ph)h+=mw(mb("tel","tel","Liên hệ chủ","chu"),"chu",ctc("chủ",it.ph));
     if(it.sp)h+=mw(mb("tel","tel","Liên hệ sale","sale"),"sale",ctc("sale",it.sp));
-    if(addrOf(it)||it.mp){var ad=addrOf(it);
+    if(addrOf(it)||it.mp){var ad=addrOf(it),mu=it.mp?su(it.mp):"";
       h+=mw(mb("","pin","Bản đồ","map"),"map",(ad?ab("","pin","Xem bản đồ",'data-map="'+esc(ad)+'"',"button"):"")
-        +ab("","ext","Mở Maps",'target="_blank" rel="noopener" href="'+(it.mp?esc(su(it.mp)):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad))+'"')
+        +ab("","ext","Mở Maps",'target="_blank" rel="noopener" href="'+(mu?esc(mu):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad))+'"')
         +(ad?ab("","nav","Chỉ đường",'target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ad)+'"'):""))}
     if(it.lk)h+=ab("","link","Tin đăng",'target="_blank" rel="noopener" href="'+esc(su(it.lk))+'"');
     h+='<span class="grow"></span>'+ab("ck"+(ckHas(it)?" has":""),"check","Checklist"+ckLbl(it),'data-ck="'+esc(it.id)+'"',"button");
@@ -1452,7 +1463,7 @@ function listClick(e){
     if(ph.classList.contains("th")&&!ph.dataset.full){var hi2=findItem(ph.closest(".card").dataset.id);ph.dataset.full=1;(hi2&&hi2.im||[]).slice(1).forEach(function(s3){ph.insertAdjacentHTML("beforeend",'<img class="x" alt="Ảnh nhà" loading="lazy" decoding="async" src="'+esc(imgSrc(s3,200))+'" data-big="'+esc(imgSrc(s3,VW))+'">')})}
     openLb(pi);return}
   var cb=e.target.closest("[data-ck]");if(cb){openCk(cb.dataset.ck);return}
-  var mb=e.target.closest("[data-map]");if(mb){toggleMap(mb);return}
+  var mb=e.target.closest("[data-map]");if(mb&&!mb.closest(".menu")){toggleMap(mb);return}
   var b=e.target.closest("[data-edit]");if(b)openForm(b.dataset.edit);
   if(e.target.closest("[data-act='add']"))openForm();
 }
@@ -1513,6 +1524,7 @@ function dvHead(it){
 function bindDvg(){var box=$("dvs"),g=box.querySelector(".dvg");if(!g)return;iwGal(g,0);var scT=0;g.addEventListener("scroll",function(){if(scT)return;scT=1;requestAnimationFrame(function(){scT=0;var i=Math.round(g.scrollLeft/g.clientWidth),c=box.querySelector(".dvn");if(c)c.textContent=(i+1)+" / "+g.children.length;iwGal(g,i)})},{passive:true})}
 function openDv(id){var it=findItem(id);if(!it)return;
   closeMenus();
+  var ae=document.activeElement;if(ae&&ae!==document.body&&!ae.closest("dialog")&&ae.blur)ae.blur();
   var k=it.st||"new",col="var(--s-"+k+")",bg="var(--b-"+k+")",m=ppm(it),cs=it.ck?ckStat(it.ck):null;
   var ad=addrOf(it);
   var h='<div style="--c:'+col+';--bg2:'+bg+'">';
@@ -1529,7 +1541,7 @@ function openDv(id){var it=findItem(id);if(!it)return;
   if(cs&&cs.d+cs.b){var note=it.ck&&it.ck.nt?String(it.ck.nt).trim():"";
     h+='<div><p class="dvh3" style="margin-bottom:4px">Kết quả đi xem</p><div class="dvpg"><i style="width:'+(cs.d/cs.t*100)+'%;background:var(--s-won)"></i><i style="width:'+(cs.b/cs.t*100)+'%;background:var(--danger)"></i></div><p class="dvpgt">Đạt '+cs.d+' · Có lỗi '+cs.b+' · Tổng '+cs.t+' mục</p>'+(note?'<div class="dvq" style="margin-top:8px"><div class="no"><i>Ghi chú &amp; hư hỏng</i>'+esc(note).replace(/\n/g,"<br>")+'</div></div>':'')+'</div>'}
   if(ad)h+='<iframe class="map dvmap" loading="lazy" title="Bản đồ" src="https://maps.google.com/maps?q='+encodeURIComponent(ad)+'&output=embed"></iframe>';
-  var lks=(ad||it.mp?ab("","ext","Mở Maps",'target="_blank" rel="noopener" href="'+(it.mp?esc(su(it.mp)):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad))+'"')+(ad?ab("","nav","Chỉ đường",'target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ad)+'"'):""):"")+(it.lk?ab("","link","Tin đăng",'target="_blank" rel="noopener" href="'+esc(su(it.lk))+'"'):"");
+  var mu=it.mp?su(it.mp):"",lks=(ad||mu?ab("","ext","Mở Maps",'target="_blank" rel="noopener" href="'+(mu?esc(mu):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad))+'"')+(ad?ab("","nav","Chỉ đường",'target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ad)+'"'):""):"")+(it.lk?ab("","link","Tin đăng",'target="_blank" rel="noopener" href="'+esc(su(it.lk))+'"'):"");
   if(lks)h+='<div class="dvl">'+lks+'</div>';
   h+='</div><div class="dvbar">';
   var ctl=function(role,ph){if(!ph)return"";var d=esc(ph.replace(/[^\d+]/g,"")),z=ph.replace(/\D/g,"").replace(/^84/,"0");return ab("tel","tel","Gọi "+role,'href="tel:'+d+'"')+ab("zl","chat","Zalo "+role,'target="_blank" rel="noopener" href="https://zalo.me/'+z+'"')};
@@ -1882,7 +1894,7 @@ function sumCard(it){
   h+='<div class="row acts">';
   if(tel(it.ph))h+=mw(mb("tel","tel","Gọi chủ","chu"),"chu",ctc("chủ",it.ph));
   if(tel(it.sp))h+=mw(mb("tel","tel","Gọi sale","sale"),"sale",ctc("sale",it.sp));
-  if(ad||it.mp)h+=mw(mb("","pin","Bản đồ","map"),"map",ab("","ext","Mở Maps",'target="_blank" rel="noopener" href="'+(it.mp?esc(su(it.mp)):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad))+'"')+(ad?ab("","nav","Chỉ đường",'target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ad)+'"'):""));
+  if(ad||it.mp){var smu=it.mp?su(it.mp):"";if(ad||smu)h+=mw(mb("","pin","Bản đồ","map"),"map",ab("","ext","Mở Maps",'target="_blank" rel="noopener" href="'+(smu?esc(smu):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad))+'"')+(ad?ab("","nav","Chỉ đường",'target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ad)+'"'):""));}
   if(it.lk)h+=ab("","link","Tin đăng",'target="_blank" rel="noopener" href="'+esc(su(it.lk))+'"');
   h+='<span class="grow"></span>'+ab("ck"+(ckHas(it)?" has":""),"check","Checklist"+(cks?" "+cks:""),'data-sck="'+esc(it.id)+'"',"button");
   h+=(canW?ab("ed","edit","Sửa",'data-sed="'+esc(it.id)+'"',"button"):'')+'</div></div></details>';
