@@ -5,7 +5,7 @@
    Nạp theo thứ tự nào cũng được: index.html gọi Bk.init(NB) nếu bk.js nạp trước, bk.js tự gọi nếu NB có trước. */
 (function(){
 var inst=null,KV=1;   // KV: phiên bản cầu nối NB mà bk.js này cần
-function skew(n,v){var m=n+" (cầu nối v"+KV+") không khớp index.html (v"+v+"). Hãy đóng hẳn rồi mở lại app để cập nhật.";try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 14px;background:#b3261e;color:#fff;font:14px/1.4 sans-serif";(document.body||document.documentElement).appendChild(d)}catch(e){}}
+function skew(n,v){var m=n+" (cầu nối v"+KV+") không khớp index.html (v"+v+"). Hãy đóng hẳn rồi mở lại app để cập nhật.";try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:rgba(179,38,30,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font:14px/1.4 sans-serif;border-radius:0 0 16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3)";(document.body||document.documentElement).appendChild(d)}catch(e){}}
 function init(nb){
   if(inst||!nb)return;
   if(nb.v!==KV){skew("bk.js",nb.v);return}

@@ -155,7 +155,7 @@ function ckFlush(){
 }
 function skew(v){
   var m="ck.js (cầu nối v"+KV+") không khớp index.html (v"+v+"). Hãy đóng hẳn rồi mở lại app để cập nhật.";
-  try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 14px;background:#b3261e;color:#fff;font:14px/1.4 sans-serif";(document.body||document.documentElement).appendChild(d)}catch(e){}
+  try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:rgba(179,38,30,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font:14px/1.4 sans-serif;border-radius:0 0 16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3)";(document.body||document.documentElement).appendChild(d)}catch(e){}
 }
 /* Dòng thông báo dưới nút chọn ảnh của từng mục (đi xem / hư hỏng) */
 function upMsg(kind,txt,isBad){

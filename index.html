@@ -527,6 +527,116 @@ details.sec summary::-webkit-details-marker{display:none}
 .sx details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .sx summary{cursor:pointer;font-weight:600;font-size:var(--fs-m);color:var(--accent)}
 .sx pre{white-space:pre-wrap;font:var(--fs-s)/1.5 inherit;font-family:inherit;margin:6px 0 0}
+/* ===== Phong cách glass (kính mờ) =====
+   Cách làm: các biến nền/viền (--surface, --line) đổi sang bán trong suốt nên mọi thẻ, nút, ô nhập đang dùng chúng tự thành kính;
+   nền aurora cố định nằm phía sau; làm mờ (backdrop-filter) chỉ đặt ở thanh cố định, menu và lớp nền sau hộp thoại,
+   KHÔNG đặt trên từng thẻ trong danh sách (đắt khi cuộn, và thẻ đã có content-visibility). Hộp thoại không tự có backdrop-filter
+   vì như vậy phần tử fixed bên trong (khung phóng to ảnh, nút Hoàn tác của Kiểm tra trùng) sẽ bị nhốt trong hộp thoại.
+   Giao diện Kiểm tra trùng (dup.js) và bảng Kiểm tra hệ thống (dbg.js) có khối CSS đồng bộ riêng dùng cùng các biến này;
+   đổi biến hoặc hiệu ứng ở đây thì đổi cả hai nơi đó.
+   Muốn tắt mờ hoàn toàn: đặt --gb:0px;--gd:0px; ở :root. Máy bật "giảm trong suốt" hoặc không hỗ trợ blur dùng nền đặc. */
+:root{--gb:12px;--gd:20px}
+@media (prefers-color-scheme:light){:root{
+  --surface:rgba(255,255,255,.64);--surface-solid:#fff;
+  --line:rgba(24,44,38,.14);--line-2:rgba(24,44,38,.28);--mute:#566761;
+  --hi:rgba(255,255,255,.95);--sheen:rgba(255,255,255,.6);
+  --glass-bar:rgba(243,247,245,.76);--glass-pop:rgba(251,253,252,.82);--glass-tab:rgba(255,255,255,.40);
+  --sh:0 10px 30px rgba(28,44,60,.16);--scrim:rgba(20,32,30,.30);
+  --o1:rgba(192,38,211,.20);--o2:rgba(8,145,178,.20);--o3:rgba(124,58,237,.18)}}
+@media (prefers-color-scheme:dark){:root{
+  --surface:rgba(40,58,52,.50);--surface-solid:#1b2622;
+  --line:rgba(255,255,255,.11);--line-2:rgba(255,255,255,.24);
+  --hi:rgba(255,255,255,.16);--sheen:rgba(255,255,255,.07);
+  --glass-bar:rgba(16,24,21,.64);--glass-pop:rgba(24,36,31,.76);--glass-tab:rgba(34,52,46,.42);
+  --sh:0 12px 34px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.50);
+  --o1:rgba(255,122,217,.20);--o2:rgba(94,234,212,.15);--o3:rgba(183,156,255,.20)}}
+
+/* Nền: màu nền gốc + 3 vệt sáng mờ (cùng 3 màu với chữ tiêu đề). Một lớp fixed tĩnh, không động ảnh. */
+html,html.native{background:var(--bg)}
+body,html.native body{background:transparent}
+html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(70% 46% at 10% 6%,var(--o1),transparent 70%),radial-gradient(60% 42% at 96% 20%,var(--o2),transparent 70%),radial-gradient(80% 52% at 62% 104%,var(--o3),transparent 72%)}
+
+/* Thanh cố định: kính mờ nhẹ (blur nhỏ, diện tích hẹp) */
+body::before,.tabs,.prog,.dvbar,.foot,#totop{background:var(--glass-bar);-webkit-backdrop-filter:blur(var(--gb)) saturate(1.6);backdrop-filter:blur(var(--gb)) saturate(1.6)}
+
+/* Hộp thoại: nền kính bán trong suốt; độ mờ lấy từ ::backdrop phía sau nên không cần backdrop-filter trên chính hộp thoại */
+dialog:not(#lb){background:var(--glass-pop);border:1px solid var(--line);box-shadow:var(--sh),inset 0 1px 0 var(--hi)}
+dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#lb::backdrop{background:rgba(0,0,0,.72)}   /* xem ảnh lớn luôn nền tối */
+.menu{background:var(--glass-pop);-webkit-backdrop-filter:blur(var(--gd)) saturate(1.5);backdrop-filter:blur(var(--gd)) saturate(1.5);box-shadow:var(--sh),inset 0 1px 0 var(--hi)}
+.xc.ov,#lb button,.dvn{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* Thẻ: viền sáng mép trên + ánh kính chéo (dùng bóng inset vì content-visibility cắt bóng ngoài) */
+.card,.sx,.tp,.tw,details.sec{border-radius:16px}
+.card,.sx,.tp,.tw,details.sec,.sg,.dvk>div,.dvc,.dvq>div,.rseg,.pwah,
+.card.fav,.sx[open]{box-shadow:inset 0 1px 0 var(--hi)}
+.card,.sx:not(.fv),.tp,details.sec,.sg{background-image:linear-gradient(155deg,var(--sheen),transparent 48%)}
+.sx.fv{background:color-mix(in srgb,#e11d74 9%,var(--surface))}
+@media (hover:hover){.card:hover,.sx:hover{box-shadow:inset 0 1px 0 var(--hi),0 4px 16px rgba(0,0,0,.10)}}
+
+/* Nút, chip, tab: cùng viền sáng mép trên */
+.btn,.ab,.chip,.ftg,.rfbtn,.xc,.opt,.rtb{box-shadow:inset 0 1px 0 var(--hi)}
+.ab[aria-expanded="true"]{box-shadow:inset 0 1px 0 var(--hi),0 0 0 2px var(--accent)}
+.tab[aria-pressed="true"]{box-shadow:inset 0 1px 0 var(--hi)}
+.part{background:color-mix(in srgb,var(--s-seen) 16%,transparent)}
+.part.p2{background:color-mix(in srgb,var(--s-contact) 18%,transparent)}
+
+/* Ô nhập: giếng kính lõm, viền rõ hơn để vẫn thấy ranh giới trên nền trong suốt */
+input,select,textarea{background:color-mix(in srgb,var(--surface-solid) 42%,transparent);border-color:var(--line-2);box-shadow:inset 0 1px 2px rgba(0,0,0,.07)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.bx{border-color:var(--line-2)}
+
+/* Chỗ cần nền đặc: cột đầu bảng cố định (nội dung cuộn phía dưới) */
+.tw td:first-child{background:var(--surface-solid)}
+
+/* Nút đã tô màu (nền accent / mực): viền sáng mép trên dịu hơn để không thành một đường trắng gắt */
+.btn.p,.ab.ck,.ckx.bt,.rtb[aria-pressed="true"],.opt[aria-pressed="true"],.chip[aria-pressed="true"],.ftg[aria-expanded="true"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.26)}
+
+/* Checklist (ck.js) và Sao lưu (bk.js) dùng class của index.html: cùng viền sáng, nhịp chuyển màu và hiệu ứng nhấn như nút/chip khác */
+.ckx{box-shadow:inset 0 1px 0 var(--hi)}
+.ckx,.rtb,.upb,.ci,.pv button{transition:transform .1s ease,background-color .15s ease,color .15s ease,border-color .15s ease}
+.ckx:active,.rtb:active{transform:scale(.96)}
+.ci:active{background:color-mix(in srgb,var(--tc,var(--accent)) 9%,transparent)}
+.bx{transition:background-color .15s ease,border-color .15s ease,transform .12s ease}
+.ci:active .bx{transform:scale(.92)}
+
+/* Thanh tab: kính nổi bo tròn thay cho dải đặc full-width, để tab và nội dung cùng một mặt kính (không còn thấy chia 2 mảng).
+   Dải trạng thái trên cùng mờ dần xuống thay vì cắt ngang. --tabh = chiều cao thanh tab + khoảng cách, dùng cho các thanh dính bên dưới. */
+:root{--tabh:54px}
+body::before{background:var(--glass-tab);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.tabs{margin:0 0 var(--sp-3);padding:4px;gap:4px;top:calc(var(--top) + 4px);border:1px solid var(--line);border-radius:18px;background:var(--glass-tab);box-shadow:inset 0 1px 0 var(--hi),0 6px 18px rgba(0,0,0,.06)}
+.tab{border-bottom:0;border-radius:14px;padding:8px 6px;min-height:40px}
+.tab[aria-pressed="true"]{background:color-mix(in srgb,var(--tc) 18%,transparent);box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px color-mix(in srgb,var(--tc) 32%,transparent)}
+.prog{background:var(--glass-tab);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:inset 0 1px 0 var(--hi)}
+
+/* Máy bật "giảm trong suốt" hoặc không có backdrop-filter: nền đặc, bỏ nền aurora */
+@media (prefers-reduced-transparency:reduce){
+  :root{--surface:var(--surface-solid);--glass-tab:var(--surface-solid);--glass-bar:var(--bg);--glass-pop:var(--surface-solid);--hi:transparent;--sheen:transparent;--gb:0px;--gd:0px}
+  html::before{display:none}
+  dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--glass-bar:var(--bg);--glass-pop:var(--surface-solid);--glass-tab:var(--surface-solid)}
+}
+
+
+/* Thanh tab liền khối: không còn khung riêng; thanh tab, dải trạng thái, thanh nút dưới hộp thoại (Đóng/Hủy), thanh tiến độ,
+   menu và hộp thoại đều dùng nền kính ở mức nhạt nhất (--lite). Muốn đậm hơn: tăng % của --lite (0% = trong suốt hẳn).
+   Đổi cả 3 biến --glass-* nên giao diện dup.js / dbg.js đi theo. */
+@media not (prefers-reduced-transparency:reduce){
+  :root{--lite:var(--tabfill);--glass-bar:var(--tabfill);--glass-tab:var(--tabfill);--glass-pop:var(--tabfill);--scrim:rgba(0,0,0,.10);--gb:6px;--gd:10px;--tabfill:color-mix(in srgb,var(--bg) 10%,transparent)}
+  body::before{background:var(--tabfill);-webkit-mask-image:none;mask-image:none}
+  .tabs{margin:0 -14px var(--sp-2);padding:4px 14px 12px;top:var(--top);border:0;border-radius:0;box-shadow:none;background:var(--tabfill)}
+  .dvbar,.foot{border-top-color:transparent}
+  dialog:not(#lb){box-shadow:inset 0 1px 0 var(--hi)}
+  dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+}
+@media (prefers-reduced-transparency:reduce){.tabs{margin:0 -14px var(--sp-2);padding:4px 14px 12px;top:var(--top);border:0;border-radius:0;box-shadow:none}}
+
+/* Viền trong hộp thoại (ô nhập, thẻ, nút, chip, khung hộp thoại; cả dup.js / dbg.js vì chúng nằm trong dialog) đậm hơn phần còn lại của trang.
+   Chỉnh độ đậm: đổi 30% (viền thường) và 45% (viền ô nhập/nút). */
+dialog:not(#lb){--line:color-mix(in srgb,var(--ink) 30%,transparent);--line-2:color-mix(in srgb,var(--ink) 45%,transparent)}
 </style>
 </head>
 <body>
