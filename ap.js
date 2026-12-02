@@ -49,10 +49,9 @@ function css(){
   +"#apd .apr.s-d{opacity:.78}#apd .apr.s-c{opacity:.55}"
   +"#apd .apt{font-weight:800;font-size:var(--fs-t);color:var(--accent)}#apd .apr.late .apt{color:var(--danger)}"
   +"#apd .apn{all:unset;cursor:pointer;font-weight:700;font-size:var(--fs-b);color:var(--ink);display:block;overflow-wrap:anywhere}"
-  +"#apd .apk{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}"
-  +"#apd .apk .btn{min-height:32px;padding:4px 10px;font-size:var(--fs-s)}"
-  +"#apd .apf{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:var(--surface);display:grid;gap:8px}"
-  +"#apd .apf .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}"
+  +"#apd .apk{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}#apd .apk .ab.dn{color:var(--danger)}"
+  +"#apd .apf{border:1px solid var(--line);border-radius:10px;padding:var(--sp-3);margin:8px 0;background:var(--surface);display:grid;gap:var(--sp-3)}#apd .apf .foot{position:static;background:none;padding:0}"
+  
   +"#apd .apw{color:var(--danger);font-size:var(--fs-s)}";
   document.head.appendChild(s)}
 
@@ -74,6 +73,15 @@ function build(){
 
 function msg(t){var m=$("apmsg");if(!m)return;m.textContent=t;m.hidden=!t;clearTimeout(msg._t);if(t)msg._t=setTimeout(function(){m.hidden=true},3500)}
 
+var ICN={tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  pin:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'};
+function ab(cls,ic,label,attrs,tag){tag=tag||"a";return '<'+tag+(tag==="button"?' type="button"':'')+' class="ab '+cls+'" '+attrs+' aria-label="'+label+'" title="'+label+'"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICN[ic]+'</svg><span>'+label+'</span></'+tag+'>'}
 function draw(){
   if(!built)return;
   var t=today(),A=all(),w=N.canW();
@@ -94,11 +102,11 @@ function draw(){
     +'<span class="pm">'+esc(N.addrOf(it)||"Chưa có địa chỉ")+'</span>'
     +(who||a.n?'<span class="pm">'+esc([who,a.n].filter(Boolean).join(" · "))+'</span>':'')
     +(a.s!=="w"?'<span class="pill">'+SN[a.s]+'</span>':'')+'</div><div class="apk">'
-    +(ph?'<a class="btn" href="tel:'+esc(ph)+'">Gọi</a>':'')
-    +'<a class="btn" href="'+esc(mapOf(it))+'" target="_blank" rel="noopener">Bản đồ</a>'
-    +(a.s==="w"?'<a class="btn" href="'+esc(gcalOf(x))+'" target="_blank" rel="noopener">Thêm lịch</a>':'')
-    +(w&&a.s==="w"?'<button type="button" class="btn p" data-k="done">Đã xem</button><button type="button" class="btn" data-k="edit">Dời</button><button type="button" class="btn d" data-k="cancel">Hủy</button>':'')
-    +(w&&a.s!=="w"?'<button type="button" class="btn" data-k="redo">Đặt lại chờ</button><button type="button" class="btn d" data-k="del">Xóa</button>':'')
+    +(ph?ab("tel","tel","Gọi",'href="tel:'+esc(ph)+'"'):'')
+    +ab("","pin","Bản đồ",'href="'+esc(mapOf(it))+'" target="_blank" rel="noopener"')
+    +(a.s==="w"?ab("","cal","Thêm lịch",'href="'+esc(gcalOf(x))+'" target="_blank" rel="noopener"'):'')
+    +(w&&a.s==="w"?ab("ck","check","Đã xem",'data-k="done"',"button")+ab("ed","edit","Dời",'data-k="edit"',"button")+ab("dn","x","Hủy",'data-k="cancel"',"button"):'')
+    +(w&&a.s!=="w"?ab("","undo","Đặt lại chờ",'data-k="redo"',"button")+ab("dn","trash","Xóa",'data-k="del"',"button"):'')
     +'</div></div>'});
   $("aplist").innerHTML=h}
 
@@ -128,11 +136,11 @@ function openFm(x){
   ed=x||{it:null,a:null};
   var its=N.items().filter(function(i){return i.st!=="out"||(ed.it&&ed.it.id===i.id)}).sort(function(a,b){return String(a.n).localeCompare(String(b.n),"vi")});
   var a=ed.a||{d:today(),h:"",n:""};
-  $("apfm").innerHTML='<div class="apf"><select id="apit" aria-label="Căn">'+(ed.it?"":'<option value="">Chọn căn…</option>')
-  +its.map(function(i){return '<option value="'+esc(i.id)+'"'+(ed.it&&ed.it.id===i.id?" selected":"")+'>'+esc(i.n)+'</option>'}).join("")+'</select>'
-  +'<div class="g2"><input id="apdt" type="date" value="'+esc(a.d)+'" aria-label="Ngày"><input id="aphr" type="time" value="'+esc(a.h||"")+'" aria-label="Giờ"></div>'
-  +'<input id="apnt" placeholder="Ghi chú (người dẫn, tầng, cổng…)" value="'+esc(a.n||"")+'" autocomplete="off">'
-  +'<div class="apw" id="apwn" hidden></div><div class="apb"><button type="button" class="btn p" data-f="ok">Lưu lịch</button><button type="button" class="btn" data-f="no">Hủy</button></div></div>'}
+  $("apfm").innerHTML='<div class="apf"><div><label for="apit">Căn</label><select id="apit">'+(ed.it?"":'<option value="">Chọn căn…</option>')
+  +its.map(function(i){return '<option value="'+esc(i.id)+'"'+(ed.it&&ed.it.id===i.id?" selected":"")+'>'+esc(i.n)+'</option>'}).join("")+'</select></div>'
+  +'<div class="g2"><div><label for="apdt">Ngày</label><input id="apdt" type="date" value="'+esc(a.d)+'"></div><div><label for="aphr">Giờ</label><input id="aphr" type="time" value="'+esc(a.h||"")+'"></div></div>'
+  +'<div><label for="apnt">Ghi chú</label><input id="apnt" placeholder="Người dẫn, tầng, cổng…" value="'+esc(a.n||"")+'" autocomplete="off" data-lpignore="true" data-1p-ignore></div>'
+  +'<div class="apw" id="apwn" role="alert" hidden></div><div class="foot"><button type="button" class="btn" data-f="no">Hủy</button><button type="button" class="btn p" data-f="ok">Lưu lịch</button></div></div>'}
 
 function fmClick(e){
   var b=e.target.closest("[data-f]");if(!b)return;
@@ -230,17 +238,17 @@ function repair(){
 var qid=null;
 function qcss(){
   if($("apcssq"))return;var s=document.createElement("style");s.id="apcssq";
-  s.textContent="#apq .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#apq .apb{display:flex;gap:8px;align-items:center;margin-top:2px}#apq .apw{color:var(--danger);font-size:var(--fs-s)}#apq .apqn{margin:0;font-weight:700;overflow-wrap:anywhere}";
+  s.textContent="#apq .foot{position:static;padding-top:0}#apq .apw{color:var(--danger);font-size:var(--fs-s)}#apq .apqn{margin:0;font-weight:700;overflow-wrap:anywhere}";
   document.head.appendChild(s)}
 function qbuild(){
   if($("apq"))return;qcss();
   var d=document.createElement("dialog");d.id="apq";
   d.innerHTML='<div class="form"><div class="dh"><h2>Thêm vào lịch xem</h2><button type="button" class="xc" id="apqx" aria-label="Đóng"></button></div>'
   +'<p class="apqn" id="apqn"></p>'
-  +'<div class="g2"><input id="apqd" type="date" aria-label="Ngày"><input id="apqh" type="time" aria-label="Giờ"></div>'
-  +'<input id="apqt" placeholder="Ghi chú (người dẫn, tầng, cổng…)" autocomplete="off" aria-label="Ghi chú">'
+  +'<div class="g2"><div><label for="apqd">Ngày</label><input id="apqd" type="date"></div><div><label for="apqh">Giờ</label><input id="apqh" type="time"></div></div>'
+  +'<div><label for="apqt">Ghi chú</label><input id="apqt" placeholder="Người dẫn, tầng, cổng…" autocomplete="off" data-lpignore="true" data-1p-ignore></div>'
   +'<div class="apw" id="apqw" role="alert" hidden></div>'
-  +'<div class="apb"><button type="button" class="btn p" id="apqok">Lưu lịch</button><button type="button" class="btn" id="apqno">Hủy</button></div></div>';
+  +'<div class="foot"><button type="button" class="btn" id="apqno">Hủy</button><button type="button" class="btn p" id="apqok">Lưu lịch</button></div></div>';
   document.body.appendChild(d);
   $("apqx").onclick=$("apqno").onclick=function(){d.close()};
   $("apqok").onclick=qsave}
