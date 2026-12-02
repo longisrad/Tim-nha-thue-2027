@@ -233,21 +233,21 @@ function fromVd(old,o){
   if(w)w.d=o.vd;else arr.push({i:newId(),d:o.vd,h:"",s:"w",n:""});
   o.ap=arr;return o}
 
-/* ---------- Khởi tạo: dựng nút ở dòng ngay dưới header (dưới nút Kiểm tra trùng), kiểm tra lệch phiên bản cầu nối ---------- */
+/* ---------- Khởi tạo: dựng nút nhỏ ngay dưới hàng chip lọc tình trạng ở tab Danh sách, kiểm tra lệch phiên bản cầu nối ---------- */
 function skew(v){
   var m="ap.js (cầu nối v"+KV+") không khớp index.html (v"+v+"). Hãy đóng hẳn rồi mở lại app để cập nhật.";
   try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 14px;background:#b3261e;color:#fff;font:14px/1.4 sans-serif";(document.body||document.documentElement).appendChild(d);setTimeout(function(){d.remove()},8000)}catch(e){}}
 function mkBtn(){
   if(!$("apcss0")){var s=document.createElement("style");s.id="apcss0";
-    s.textContent="#apb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:8px;padding:0 10px;min-height:36px;font:inherit;font-size:var(--fs-m);font-weight:700;white-space:nowrap;cursor:pointer}#apb:active{transform:scale(.95)}";
+    s.textContent="#apb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:1px 10px;min-height:24px;font:inherit;font-size:var(--fs-xs);line-height:1.4;font-weight:700;white-space:nowrap;cursor:pointer}#apb:active{transform:scale(.95)}#aprow{display:flex;margin:0 0 var(--sp-2)}";
     document.head.appendChild(s)}
   var b=$("apb");
   if(!b){b=document.createElement("button");b.type="button";b.id="apb";b.textContent="Lịch xem"}
-  b.className="dpbtn";
+  b.className="";
   if(!b.parentNode){
-    var dupb=$("dupb"),hdra=document.querySelector(".hdra"),tools=document.querySelector(".tools"),hd=(dupb&&dupb.closest(".dphdr"))||(hdra&&hdra.closest(".dphdr"));
-    if(hd&&hd.parentNode){var row=$("aprow");
-      if(!row){row=document.createElement("div");row.id="aprow";row.style.cssText="display:flex;justify-content:flex-end;margin:-6px 0 10px";hd.parentNode.insertBefore(row,hd.nextSibling)}
+    var chips=$("chips"),tools=document.querySelector(".tools");
+    if(chips&&chips.parentNode){var row=$("aprow");
+      if(!row){row=document.createElement("div");row.id="aprow";chips.parentNode.insertBefore(row,chips.nextSibling)}
       row.appendChild(b)}
     else if(tools)tools.insertBefore(b,tools.children[1]||null);
     else document.body.appendChild(b)}
