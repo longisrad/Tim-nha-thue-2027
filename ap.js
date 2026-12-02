@@ -85,12 +85,13 @@ function ab(cls,ic,label,attrs,tag){tag=tag||"a";return '<'+tag+(tag==="button"?
 function draw(){
   if(!built)return;
   var t=today(),A=all(),w=N.canW();
-  var M=[["up","Sắp tới"],["today","Hôm nay"],["late","Quá hạn"],["done","Đã xem"],["all","Tất cả"]];
+  var M=[["up","Sắp tới"],["today","Hôm nay"],["late","Quá hạn"],["done","Đã xem"]];
+  if(!M.some(function(m){return m[0]===mode}))mode="up";
   $("apch").innerHTML=M.map(function(m){var c=A.filter(function(x){return inMode(x,m[0],t)}).length;
     return '<button type="button" class="chip" data-m="'+m[0]+'" aria-pressed="'+(mode===m[0])+'">'+m[1]+' '+c+'</button>'}).join("");
   $("apadd").hidden=!w;
   var L=A.filter(function(x){return inMode(x,mode,t)});
-  if(mode==="done"||mode==="all")L=L.slice().reverse();
+  if(mode==="done")L=L.slice().reverse();
   $("apics").hidden=!L.some(function(x){return x.a.s==="w"});
   if(!L.length){$("aplist").innerHTML='<div class="empty"><p>'+(mode==="late"?"Không có lịch nào quá hạn.":"Chưa có lịch hẹn nào ở mục này.")+'</p></div>';return}
   var h="",last="";
@@ -110,9 +111,10 @@ function draw(){
     +'</div></div>'});
   $("aplist").innerHTML=h}
 
-function save(it,arr,st){
+function save(it,arr,st,back){
   var o=Object.assign({},it,{ap:arr}),nx=arr.filter(function(a){return a.s==="w"}).sort(function(a,b){return(a.d+(a.h||"99"))<(b.d+(b.h||"99"))?-1:1})[0];
   if(nx)o.vd=nx.d;
+  if(back)o.st=back;
   if(st&&(o.st==="new"||(st==="seen"&&o.st==="contact")))o.st=st;
   if(st==="contact"&&!o.lh)o.lh=today();
   var p=N.persist(o);draw();
@@ -126,9 +128,11 @@ function listClick(e){
   var b=e.target.closest("[data-k]");if(!b||!N.canW())return;
   var k=b.dataset.k;
   if(k==="edit"){openFm({it:it,a:a});return}
-  if(k==="done"){a.s="d";save(it,arr,"seen");return}
+  if(k==="done"){var prev=it.st;a.s="d";if(prev==="new"||prev==="contact")a.ps=prev;else delete a.ps;save(it,arr,"seen");return}
   if(k==="cancel"){a.s="c";save(it,arr);return}
-  if(k==="redo"){a.s="w";save(it,arr);return}
+  if(k==="redo"){var back=null;   /* khôi phục trạng thái cũ của căn nếu trạng thái vẫn là "đã xem" do chính lần này đặt và không còn lịch đã xem nào khác */
+    if(a.s==="d"&&a.ps&&it.st==="seen"&&!arr.some(function(z){return z!==a&&z.s==="d"}))back=a.ps;
+    delete a.ps;a.s="w";save(it,arr,null,back);return}
   if(k==="del"){if(!confirm("Xóa lịch hẹn này?"))return;save(it,arr.filter(function(z){return z.i!==aid}));return}}
 
 function closeFm(){var f=$("apfm");if(f)f.innerHTML="";ed=null}
@@ -205,6 +209,7 @@ function scan(it){
   raw.forEach(function(a){
     if(!a||typeof a!=="object"){r.lost++;r.fix=true;return}  /* phần tử rác: bỏ */
     var b={i:String(a.i||""),d:a.d,h:typeof a.h==="string"?a.h.trim():"",s:a.s,n:typeof a.n==="string"?a.n:(a.n==null?"":String(a.n))};
+    if(a.ps)b.ps=a.ps;
     if(!okD(b.d)){r.lost++;out.push(b);return}            /* ngày hỏng: giữ nguyên để người dùng sửa tay */
     var m=/^(\d{1,2}):(\d{2})$/.exec(b.h);if(m)b.h=pad(+m[1])+":"+m[2];
     if(!okH(b.h))b.h="";
