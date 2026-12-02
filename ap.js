@@ -40,8 +40,6 @@ function dayLabel(d,t){
   return n===0?"Hôm nay · "+base:n===1?"Ngày mai · "+base:n===-1?"Hôm qua · "+base:base}
 function phoneOf(it){return String(it.ph||it.sp||"").replace(/[^\d+]/g,"")}
 function mapOf(it){return it.mp?N.su(it.mp):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(N.addrOf(it)||it.n||"")}
-function msgOf(x){var it=x.it,a=x.a,who=it.sn||it.on||"";
-  return "Chào"+(who?" "+who:" anh/chị")+", em xin hẹn xem căn \""+it.n+"\""+(N.addrOf(it)?" ("+N.addrOf(it)+")":"")+" lúc "+(a.h||"[giờ]")+" ngày "+dmy(a.d)+". Anh/chị xác nhận giúp em nhé."}
 
 function css(){
   if($("apcss"))return;var s=document.createElement("style");s.id="apcss";
@@ -98,7 +96,6 @@ function draw(){
     +(a.s!=="w"?'<span class="pill">'+SN[a.s]+'</span>':'')+'</div><div class="apk">'
     +(ph?'<a class="btn" href="tel:'+esc(ph)+'">Gọi</a>':'')
     +'<a class="btn" href="'+esc(mapOf(it))+'" target="_blank" rel="noopener">Bản đồ</a>'
-    +(a.s==="w"?'<button type="button" class="btn" data-k="msg">Nhắn</button>':'')
     +(w&&a.s==="w"?'<button type="button" class="btn p" data-k="done">Đã xem</button><button type="button" class="btn" data-k="edit">Dời</button><button type="button" class="btn d" data-k="cancel">Hủy</button>':'')
     +(w&&a.s!=="w"?'<button type="button" class="btn" data-k="redo">Đặt lại chờ</button><button type="button" class="btn d" data-k="del">Xóa</button>':'')
     +'</div></div>'});
@@ -117,10 +114,8 @@ function listClick(e){
   var it=N.findItem(r.dataset.id);if(!it)return;
   var aid=r.dataset.a,arr=getAp(it),a=arr.filter(function(z){return z.i===aid})[0];if(!a)return;
   if(e.target.closest("[data-o]")){close();N.openDv(it.id);return}
-  var b=e.target.closest("[data-k]");if(!b||!N.canW()&&b.dataset.k!=="msg")return;
+  var b=e.target.closest("[data-k]");if(!b||!N.canW())return;
   var k=b.dataset.k;
-  if(k==="msg"){var t=msgOf({it:it,a:a});
-    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){msg("Đã chép tin nhắn")},function(){msg("Không chép được tin nhắn")});return}
   if(k==="edit"){openFm({it:it,a:a});return}
   if(k==="done"){a.s="d";save(it,arr,"seen");return}
   if(k==="cancel"){a.s="c";save(it,arr);return}
@@ -153,20 +148,36 @@ function fmClick(e){
   closeFm();save(it,arr,"contact")}
 
 function icsEsc(s){return String(s||"").replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n")}
+function icsFold(l){var o=[];while(l.length>73){o.push(l.slice(0,73));l=" "+l.slice(73)}o.push(l);return o.join("\r\n")}
+function b64(txt){var b=new TextEncoder().encode(txt),r="";for(var k=0;k<b.length;k+=8192)r+=String.fromCharCode.apply(null,b.subarray(k,k+8192));return btoa(r)}
+function dl(f,txt){
+  var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.style.display="none";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+  msg("Đã tạo file lich-xem-nha.ics. Mở file trong mục Tải xuống để thêm vào lịch")}
 function exportIcs(){
-  var t=today(),L=all().filter(function(x){return inMode(x,mode,t)&&x.a.s==="w"});if(!L.length)return;
-  var z=function(d,h){return d.replace(/-/g,"")+(h?"T"+h.replace(":","")+"00":"")},u=[];
-  L.forEach(function(x){var a=x.a,it=x.it,e=new Date(a.d+"T"+(a.h||"00:00")+":00");
-    var en=a.h?z(ymd(new Date(e.getTime()+36e5)),pad(new Date(e.getTime()+36e5).getHours())+":"+pad(e.getMinutes())):z(ymd(new Date(e.getTime()+864e5)));
-    u.push("BEGIN:VEVENT","UID:"+a.i+"@tim-nha-thue","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
+  var t=today(),L=all().filter(function(x){return inMode(x,mode,t)&&x.a.s==="w"});
+  if(!L.length){msg("Không có lịch chờ nào để xuất");return}
+  var z=function(d,h){return d.replace(/-/g,"")+(h?"T"+h.replace(":","")+"00":"")},u=[],st=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  L.forEach(function(x){var a=x.a,it=x.it,e=new Date(a.d+"T"+(a.h||"00:00")+":00"),e1=new Date(e.getTime()+36e5);
+    var en=a.h?z(ymd(e1),pad(e1.getHours())+":"+pad(e1.getMinutes())):z(ymd(new Date(e.getTime()+864e5)));
+    u.push("BEGIN:VEVENT","UID:"+a.i+"@tim-nha-thue","DTSTAMP:"+st,
       a.h?"DTSTART:"+z(a.d,a.h):"DTSTART;VALUE=DATE:"+z(a.d),a.h?"DTEND:"+en:"DTEND;VALUE=DATE:"+en,
-      "SUMMARY:"+icsEsc("Xem nhà: "+it.n),"LOCATION:"+icsEsc(N.addrOf(it)),"DESCRIPTION:"+icsEsc([a.n,phoneOf(it)].filter(Boolean).join(" · ")),
+      icsFold("SUMMARY:"+icsEsc("Xem nhà: "+it.n)),icsFold("LOCATION:"+icsEsc(N.addrOf(it))),icsFold("DESCRIPTION:"+icsEsc([a.n,phoneOf(it)].filter(Boolean).join(" · "))),
       "BEGIN:VALARM","TRIGGER:-PT60M","ACTION:DISPLAY","DESCRIPTION:Sắp đi xem nhà","END:VALARM","END:VEVENT")});
-  var txt="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tim nha thue//AP//VI\r\n"+u.join("\r\n")+"\r\nEND:VCALENDAR\r\n";
-  var f=new File([txt],"lich-xem-nha.ics",{type:"text/calendar"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Lịch xem nhà"}).catch(function(){});return}
-  var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+  var txt="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tim nha thue//AP//VI\r\nCALSCALE:GREGORIAN\r\n"+u.join("\r\n")+"\r\nEND:VCALENDAR\r\n";
+  msg("Đang tạo file lịch…");
+  var f;try{f=new File([txt],"lich-xem-nha.ics",{type:"text/calendar"})}catch(er){msg("Máy không tạo được file .ics");return}
+  /* 1) App Android (Capacitor): ghi file vào bộ nhớ đệm rồi mở bảng chia sẻ gốc (WebView không tải được blob) */
+  var P=window.Capacitor&&window.Capacitor.Plugins,FS=P&&P.Filesystem,SH=P&&P.Share;
+  if(FS&&SH){
+    FS.writeFile({path:"lich-xem-nha.ics",data:b64(txt),directory:"CACHE"}).then(function(r){return FS.getUri({path:"lich-xem-nha.ics",directory:"CACHE"}).then(function(g){return SH.share({title:"Lịch xem nhà",url:(g&&g.uri)||r.uri,dialogTitle:"Thêm vào lịch"})})})
+      .then(function(){msg("")},function(er){if(er&&/cancel/i.test(er.message||""))return;web()});return}
+  web();
+  /* 2) Trình duyệt / PWA: bảng chia sẻ có file, lỗi (không phải tự hủy) thì tải file */
+  function web(){
+    if(navigator.canShare&&navigator.share){var ok=false;try{ok=navigator.canShare({files:[f]})}catch(er){}
+      if(ok){navigator.share({files:[f],title:"Lịch xem nhà"}).then(function(){msg("")},function(er){if(er&&er.name==="AbortError"){msg("");return}dl(f,txt)});return}}
+    dl(f,txt)}}
 
 function open(){build();closeFm();draw();if(!$("apd").open)$("apd").showModal()}
 function close(){var d=$("apd");if(d&&d.open)d.close()}
@@ -222,7 +233,7 @@ function fromVd(old,o){
   if(w)w.d=o.vd;else arr.push({i:newId(),d:o.vd,h:"",s:"w",n:""});
   o.ap=arr;return o}
 
-/* ---------- Khởi tạo: dựng nút ở header cạnh Kiểm tra trùng (cùng cách dup.js), kiểm tra lệch phiên bản cầu nối ---------- */
+/* ---------- Khởi tạo: dựng nút ở dòng ngay dưới header (dưới nút Kiểm tra trùng), kiểm tra lệch phiên bản cầu nối ---------- */
 function skew(v){
   var m="ap.js (cầu nối v"+KV+") không khớp index.html (v"+v+"). Hãy đóng hẳn rồi mở lại app để cập nhật.";
   try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 14px;background:#b3261e;color:#fff;font:14px/1.4 sans-serif";(document.body||document.documentElement).appendChild(d);setTimeout(function(){d.remove()},8000)}catch(e){}}
@@ -234,9 +245,10 @@ function mkBtn(){
   if(!b){b=document.createElement("button");b.type="button";b.id="apb";b.textContent="Lịch xem"}
   b.className="dpbtn";
   if(!b.parentNode){
-    var dupb=$("dupb"),hdra=document.querySelector(".hdra"),tools=document.querySelector(".tools");
-    if(dupb&&dupb.parentNode)dupb.parentNode.insertBefore(b,dupb.nextSibling);
-    else if(hdra)hdra.insertBefore(b,hdra.firstChild);
+    var dupb=$("dupb"),hdra=document.querySelector(".hdra"),tools=document.querySelector(".tools"),hd=(dupb&&dupb.closest(".dphdr"))||(hdra&&hdra.closest(".dphdr"));
+    if(hd&&hd.parentNode){var row=$("aprow");
+      if(!row){row=document.createElement("div");row.id="aprow";row.style.cssText="display:flex;justify-content:flex-end;margin:-6px 0 10px";hd.parentNode.insertBefore(row,hd.nextSibling)}
+      row.appendChild(b)}
     else if(tools)tools.insertBefore(b,tools.children[1]||null);
     else document.body.appendChild(b)}
   b.onclick=open;b.dataset.ready="1"}
