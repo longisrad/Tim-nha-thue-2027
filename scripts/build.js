@@ -1,4 +1,4 @@
-// Build: gộp ck.js + img.js + dup.js + bk.js thành app.js (nén nếu có esbuild), chép phần còn lại ra thư mục đầu ra.
+// Build: gộp ck.js + img.js + dup.js + ap.js + bk.js thành app.js (nén nếu có esbuild), chép phần còn lại ra thư mục đầu ra.
 // Dùng: node scripts/build.js [thư_mục_đầu_ra=dist] [--no-map]
 //   dist -> đưa lên GitHub Pages (PWA);  www --no-map -> đóng gói vào APK (Capacitor).
 // File nguồn ở gốc repo giữ nguyên, tách riêng như cũ để dễ sửa.
@@ -9,7 +9,7 @@ const vm = require('vm');
 const args = process.argv.slice(2);
 const OUT = args.find(a => !a.startsWith('--')) || 'dist';
 const WANT_MAP = !args.includes('--no-map');
-const BUNDLE = ['ck.js', 'img.js', 'dup.js', 'bk.js'];          // thứ tự nạp (giữ đúng thứ tự thẻ <script> cũ)
+const BUNDLE = ['ck.js', 'img.js', 'dup.js', 'ap.js', 'bk.js'];          // thứ tự nạp (giữ đúng thứ tự thẻ <script> cũ)
 const COPY_FILES = ['manifest.webmanifest', 'CNAME', '.nojekyll', 'robots.txt', 'favicon.ico'];
 const COPY_DIRS = ['icons', 'fonts', 'models'];
 
@@ -59,11 +59,11 @@ if (esbuild) {
   else code += ';window.__APPMAP=' + JSON.stringify(segs) + ';\n';
 }
 try { new vm.Script(code, { filename: 'app.js' }); } catch (e) { fail('app.js lỗi cú pháp sau khi gộp: ' + e.message); }
-for (const g of ['window.Ck=', 'window.Img=', 'window.Dup=', 'window.Bk=']) if (code.indexOf(g) < 0) fail('app.js thiếu ' + g);
+for (const g of ['window.Ck=', 'window.Img=', 'window.Dup=', 'window.Ap=', 'window.Bk=']) if (code.indexOf(g) < 0) fail('app.js thiếu ' + g);
 if (map) { code += '//# sourceMappingURL=app.js.map\n'; write('app.js.map', map); write('app.src.js', joined); }
 write('app.js', code);
 
-// ---------- 2. index.html: 4 thẻ script -> 1 thẻ, rồi nén khoảng trắng ----------
+// ---------- 2. index.html: 5 thẻ script -> 1 thẻ, rồi nén khoảng trắng ----------
 // Nén an toàn: script/style đi qua esbuild (không đổi tên biến), phần HTML chỉ bỏ thụt đầu dòng, khoảng trắng cuối dòng và dòng trống.
 // Giữ nguyên <pre>, <textarea>. Khối nào nén lỗi thì giữ bản gốc, không làm hỏng build.
 function minJs(code) {
@@ -108,15 +108,15 @@ write('index.html', html);
 
 // ---------- 3. sw.js: danh sách file của vỏ app ----------
 let sw = read('sw.js').replace(/\r\n/g, '\n');
-sw = swap(sw, "const DUP = './dup.js';\nconst IMGJS = './img.js';\nconst CKJS = './ck.js';\nconst BKJS = './bk.js';\n", "const APPJS = './app.js';\n", 'hằng số file trong sw.js');
-sw = swap(sw, '  DUP,\n  IMGJS,\n  CKJS,\n  BKJS,\n', '  APPJS,\n', 'SHELL_FILES trong sw.js');
-sw = swap(sw, 'var APP_FILES = [INDEX, DUP, IMGJS, CKJS, BKJS, DBGJS];', 'var APP_FILES = [INDEX, APPJS, DBGJS];', 'APP_FILES trong sw.js');
-if (/\b(DUP|IMGJS|CKJS|BKJS)\b/.test(sw)) fail('sw.js còn tham chiếu file cũ sau khi sửa');
+sw = swap(sw, "const DUP = './dup.js';\nconst IMGJS = './img.js';\nconst CKJS = './ck.js';\nconst BKJS = './bk.js';\nconst APJS = './ap.js';\n", "const APPJS = './app.js';\n", 'hằng số file trong sw.js');
+sw = swap(sw, '  DUP,\n  IMGJS,\n  CKJS,\n  BKJS,\n  APJS,\n', '  APPJS,\n', 'SHELL_FILES trong sw.js');
+sw = swap(sw, 'var APP_FILES = [INDEX, DUP, IMGJS, CKJS, BKJS, APJS, DBGJS];', 'var APP_FILES = [INDEX, APPJS, DBGJS];', 'APP_FILES trong sw.js');
+if (/\b(DUP|IMGJS|CKJS|BKJS|APJS)\b/.test(sw)) fail('sw.js còn tham chiếu file cũ sau khi sửa');
 write('sw.js', sw);
 
 // ---------- 4. dbg.js: danh sách file để đo ----------
 let dbg = read('dbg.js');
-dbg = swap(dbg, 'var FILES=["ck.js","img.js","dup.js","bk.js","dbg.js"];', 'var FILES=["app.js","dbg.js"];', 'FILES trong dbg.js');
+dbg = swap(dbg, 'var FILES=["ck.js","img.js","dup.js","ap.js","bk.js","dbg.js"];', 'var FILES=["app.js","dbg.js"];', 'FILES trong dbg.js');
 write('dbg.js', dbg);
 
 // ---------- 5. file tĩnh ----------
