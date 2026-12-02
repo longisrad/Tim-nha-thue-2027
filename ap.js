@@ -248,28 +248,44 @@ function qcss(){
 function qbuild(){
   if($("apq"))return;qcss();
   var d=document.createElement("dialog");d.id="apq";
-  d.innerHTML='<div class="form"><div class="dh"><h2>Thêm vào lịch xem</h2><button type="button" class="xc" id="apqx" aria-label="Đóng"></button></div>'
+  d.innerHTML='<div class="form"><div class="dh"><h2 id="apqtt">Thêm vào lịch xem</h2><button type="button" class="xc" id="apqx" aria-label="Đóng"></button></div>'
   +'<p class="apqn" id="apqn"></p>'
+  +'<div id="apqsw" hidden><label for="apqs">Lịch</label><select id="apqs"></select></div>'
   +'<div class="g2"><div><label for="apqd">Ngày</label><input id="apqd" type="date"></div><div><label for="apqh">Giờ</label><input id="apqh" type="time"></div></div>'
   +'<div><label for="apqt">Ghi chú</label><input id="apqt" placeholder="Người dẫn, tầng, cổng…" autocomplete="off" data-lpignore="true" data-1p-ignore></div>'
   +'<div class="apw" id="apqw" role="alert" hidden></div>'
   +'<div class="foot"><button type="button" class="btn" id="apqno">Hủy</button><button type="button" class="btn p" id="apqok">Lưu lịch</button></div></div>';
   document.body.appendChild(d);
   $("apqx").onclick=$("apqno").onclick=function(){d.close()};
-  $("apqok").onclick=qsave}
+  $("apqok").onclick=qsave;$("apqs").onchange=function(){qfill($("apqs").value)}}
+var qex=[];
+function qlbl(a){return dmy(a.d)+(a.h?" "+a.h:"")+(a.n?" · "+a.n:"")}
+function qfill(aid){   /* aid = mã lịch cũ cần sửa; rỗng = lịch mới */
+  var a=qex.filter(function(z){return z.i===aid})[0];
+  $("apqd").value=a?a.d:today();$("apqh").value=a?(a.h||""):"";$("apqt").value=a?(a.n||""):"";$("apqw").hidden=true;
+  $("apqtt").textContent=a?"Sửa lịch xem":"Thêm vào lịch xem"}
 function quick(id){
   if(!N||!N.canW())return;
   var it=N.findItem(id);if(!it)return;
   build();qbuild();qid=id;
-  $("apqn").textContent=it.n||"";$("apqd").value=today();$("apqh").value="";$("apqt").value="";$("apqw").hidden=true;
+  qex=getAp(it).filter(function(a){return a.s==="w"&&okD(a.d)}).sort(function(x,y){return key({a:x})<key({a:y})?-1:1});
+  var t=today(),first=qex.filter(function(a){return a.d>=t})[0]||qex[0];
+  $("apqn").textContent=it.n||"";
+  $("apqs").innerHTML=qex.map(function(a){return '<option value="'+esc(a.i)+'">'+esc(qlbl(a))+'</option>'}).join("")+'<option value="">+ Thêm lịch mới</option>';
+  $("apqsw").hidden=!qex.length;
+  $("apqs").value=first?first.i:"";
+  qfill(first?first.i:"");
   var d=$("apq");if(!d.open)d.showModal()}
 function qsave(){
   var it=N.findItem(qid),d=$("apqd").value,h=$("apqh").value,n=$("apqt").value.trim(),w=$("apqw");
   if(!it){$("apq").close();return}
   if(!okD(d)){w.textContent="Chọn ngày hẹn xem.";w.hidden=false;return}
-  var clash=h&&all().filter(function(x){return x.a.s==="w"&&x.a.d===d&&x.a.h===h});
+  var aid=$("apqs").value;
+  var clash=h&&all().filter(function(x){return x.a.s==="w"&&x.a.d===d&&x.a.h===h&&x.a.i!==aid});
   if(clash&&clash.length&&!confirm("Đã có lịch lúc "+h+" ngày "+dmy(d)+" ("+clash[0].it.n+"). Vẫn lưu?"))return;
-  var arr=getAp(it);arr.push({i:newId(),d:d,h:h,s:"w",n:n});
+  var arr=getAp(it);
+  if(aid&&arr.some(function(z){return z.i===aid}))arr.forEach(function(z){if(z.i===aid){z.d=d;z.h=h;z.n=n;z.s="w"}});
+  else arr.push({i:newId(),d:d,h:h,s:"w",n:n});
   $("apq").close();save(it,arr,"contact")}
 function onQuick(e){
   var b=e.target&&e.target.closest&&e.target.closest("[data-apq]");if(!b)return;

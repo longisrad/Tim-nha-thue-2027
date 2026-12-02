@@ -257,6 +257,7 @@ button.hrt[aria-pressed="true"] svg{fill:currentColor}
 .apq{flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:50%;cursor:pointer;align-self:flex-start}
 .apq svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .apq:active{transform:scale(.93)}
+.apq.has{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .dvtr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dvtr>div{min-width:0}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-s);margin:var(--sp-2) 0 0;color:var(--mute)}
 .facts span b{color:var(--ink);font-weight:600}
@@ -1294,7 +1295,7 @@ function buildReal(src){
   if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
   if(!src.some(function(i){return i.id===cur}))cur="";el.value=cur;
 }
-function apqH(it){return canW&&it.st!=="out"?'<button type="button" class="apq" data-apq="'+esc(it.id)+'" aria-label="Thêm vào lịch xem" title="Thêm vào lịch xem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13v5M9.5 15.5h5"/></svg></button>':''}
+function apqH(it){return canW&&it.st!=="out"?'<button type="button" class="apq'+(it.vd?' has':'')+'" data-apq="'+esc(it.id)+'" aria-label="'+(it.vd?'Sửa lịch xem':'Thêm vào lịch xem')+'" title="'+(it.vd?'Sửa lịch xem':'Thêm vào lịch xem')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13v5M9.5 15.5h5"/></svg></button>':''}
 function cardH(it,big){
     var rl=big==="real";if(rl)big=false;
     var m=ppm(it),col="var(--s-"+it.st+")",bg="var(--b-"+it.st+")";
