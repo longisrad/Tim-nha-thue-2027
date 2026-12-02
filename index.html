@@ -957,6 +957,7 @@ function saved(d,needIt){
   else if(needIt)dataVer="";
   lcSave()}
 function persist(o,fck){
+  if(window.Ap&&Ap.guard){try{o=Ap.guard(o)}catch(e){}}
   var f=false;items=items.map(function(x){if(x.id===o.id){f=true;return o}return x});if(!f)items.push(o);
   wver++;pend++;dataRev++;render();
   var s=Object.assign({},o);if(fck)s.ck=fck;
@@ -1180,7 +1181,7 @@ $("fft").onclick=function(){ftToggle("fft",$("pgList"))};
 $("mft").onclick=function(){ftToggle("mft",$("sdet"))};
 var dataRev=1,listUiRev=1,tabCntRev=-1,tabCntF=0,tabCntR=0,listRenderedKey="",activeListTab="list",SUB_DOM={list:null,fav:null,real:null};
 function render(){
-  if(window.Dup&&$("dupd")&&$("dupd").open)Dup.sync();
+  if(window.Dup&&$("dupd")&&$("dupd").open)Dup.sync();if(window.Ap&&$("apd")&&$("apd").open)Ap.sync();
   if(tab==="sum")renderSum();
   if(tabCntRev!==dataRev){
     var nfv=0,nre=0;
@@ -1469,7 +1470,7 @@ $("f").addEventListener("submit",function(e){
   if(!o.n)return;
   if(upl>0){alert("Ảnh đang được tải lên, vui lòng đợi vài giây.");return}
   if(upBad.length&&!confirm("Còn "+upBad.length+" ảnh lỗi chưa tải lên được (viền đỏ). Nếu lưu, các ảnh này sẽ không được gắn vào căn. Vẫn lưu?"))return;
-  if(editId){o=Object.assign({},findItem(editId),o,{id:editId});if(!o.t)o.t=Date.now()}
+  if(editId){o=Object.assign({},findItem(editId),o,{id:editId});if(!o.t)o.t=Date.now();if(window.Ap&&Ap.fromVd){try{o=Ap.fromVd(findItem(editId),o)}catch(e){}}}
   else{o.id=newId||"h"+Date.now().toString(36);o.t=Date.now()}
   var id0=o.id;
   var tr=formTrash.slice();formTrash=[];
@@ -2174,6 +2175,8 @@ document.addEventListener("focusin",function(e){var t=e.target;if(!t||!t.closest
 window.NT={v:1,apiGet:apiGet,apiPost:apiPost,items:function(){return items},esc:esc,su:su,imgSrc:imgSrc,addrOf:addrOf,stName:stName,fmt:fmt,ls:ls,openDv:openDv,openEdit:openForm,showItem:showInList,canW:function(){return canW},idbGet:function(k){return IDBM.get(k)},idbSave:function(k,v){return IDBM.save(k,v)},del:function(id){return removeItem(id).catch(function(e){fail(e);refresh(true);throw e})}};
 window.NK={v:3,S:CS,get tab(){return tab},$:$,CK:CK,LP:LP,PARTS:PARTS,TIPS:TIPS,VW:VW,get canW(){return canW},ckCopy:ckCopy,ckLiteOf:ckLiteOf,ckLoad:ckLoad,ckSaveOff:ckSaveOff,ckSnap:ckSnap,ckStat:ckStat,ckcSave:ckcSave,closeCk:closeCk,esc:esc,get fail(){return fail},findItem:findItem,imgSrc:imgSrc,get items(){return items},set items(v){items=v;dataRev++},jumpTop:jumpTop,openLb:openLb,persist:persist,rtgH:rtgH,trashIds:trashIds,upBusy:upBusy};
 if(window.Ck)Ck.init(window.NK);
+window.NP={v:1,items:function(){return items},esc:esc,su:su,addrOf:addrOf,findItem:findItem,persist:persist,openDv:openDv,canW:function(){return canW},get fail(){return fail}};
+if(window.Ap)Ap.init(window.NP);
 window.NB={v:1,$:$,IDBM:IDBM,apiGet:apiGet,apiPost:apiPost,apiUrl:apiUrl,capP:capP,hs:hs,netMsg:netMsg,nrm:nrm,refresh:refresh,get items(){return items},get canW(){return canW},pendAdd:function(n){pend+=n},bumpVer:function(){wver++;dataVer="";dataRev++}};
 if(window.Bk)Bk.init(window.NB);
 })();
@@ -2181,6 +2184,7 @@ if(window.Bk)Bk.init(window.NB);
 <script src="ck.js" defer></script>
 <script src="img.js" defer></script>
 <script src="dup.js" defer></script>
+<script src="ap.js" defer></script>
 <script src="bk.js" defer></script>
 
 </body>

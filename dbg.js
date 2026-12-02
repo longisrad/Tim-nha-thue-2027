@@ -1,6 +1,6 @@
 /* dbg.js: tự kiểm tra sau khi các thành phần đã nạp xong + công cụ gỡ lỗi + tự động sửa lỗi hệ thống.
-   Đã đối chiếu chuẩn xác với kiến trúc sw.js (v51, cơ chế next-* -> promote), index.html (IDBM, NK, NI, NT, NB),
-   dup.js (dhc12/dpm7 theo hậu tố cấu hình, ALGO_VER=6 CSLS + Patch MaxSim, DINOv3 lib-v1, Dup.retire), ck.js, img.js, bk.js và manifest.webmanifest.
+   Đã đối chiếu chuẩn xác với kiến trúc sw.js (v51, cơ chế next-* -> promote), index.html (IDBM, NK, NI, NT, NP, NB),
+   dup.js (dhc12/dpm7 theo hậu tố cấu hình, ALGO_VER=6 CSLS + Patch MaxSim, DINOv3 lib-v1, Dup.retire), ck.js, img.js, ap.js (lịch hẹn xem), bk.js và manifest.webmanifest.
    - Chạy ngầm ~3 giây sau khi trang tải xong, không hiện gì khi mọi thứ ổn (chỉ có nút ⚠ nhỏ khi có lỗi nghiêm trọng).
    - Thanh cảnh báo trên màn hình (#dbgw): hiện ngay các lỗi nghiêm trọng của bộ kiểm tra và lỗi chạy thực tế (error/promise/load) để xác nhận;
      bấm Chi tiết để mở bảng kiểm tra, Chép để sao chép, × để ẩn. Thử nhanh: Dbg.test() hoặc mở trang với ?dbgtest=1.
@@ -14,7 +14,7 @@
    - Bảo vệ dữ liệu tuyệt đối: khóa toàn bộ thao tác ghi/xóa/tải lại khi đang sửa/tải ảnh (ckDirty, ckSaveN, ckUpN, ckUpQ, ckTrashQ, ckErr)
      và từ chối tự tải lại khi đang ở màn hình Checklist (tab==="ck") hoặc đang mở hộp thoại khác.
    - Chống lặp tải lại (Loop Breaker): tối đa 2 lần/phiên và không lặp cùng mã lỗi trong 5 phút.
-   - API: window.Dbg = { run, show, all, report, autoFix, plan, profile, test, dupScan, fixDup, mmScan, fixMm }.
+   - API: window.Dbg = { run, show, all, report, autoFix, plan, profile, test, dupScan, fixDup, mmScan, fixMm, apScan, fixAp }.
    - Quét kiểm đồng bộ cặp trùng: Dbg.dupScan() (so cặp Không phải trùng + Trùng giữa máy và máy chủ, phát hiện lệch / xung đột / máy chủ cũ).
    - Lệnh sửa: Dbg.fixDup("repush") đẩy lại cặp chỉ có trên máy · "pull" ghi lại + kéo + giải xung đột · "heal" sửa bản lưu dsp1 · "mirror" lấy máy chủ làm chuẩn.
    - Quét kiểm đồng bộ Quét thông minh (tab MM): Dbg.mmScan() (so vector Multi-crop + kết quả so sâu giữa máy dsm1_* và máy chủ ?action=mm, phát hiện lệch mốc / tụt dòng / hỏng blob / hàng đợi chưa đẩy / máy chủ cũ).
@@ -35,13 +35,14 @@ if(NOTRAP){
       var r=e&&e.reason;put({k:"promise",m:String(r&&r.message||r||"promise rejected"),s:"",l:0})})
   })()}
 var R=null,running=false,taps=0,tapT=0;
-var FILES=["ck.js","img.js","dup.js","bk.js","dbg.js"];
+var FILES=["ck.js","img.js","dup.js","ap.js","bk.js","dbg.js"];
 var NK_KEYS=["v","S","tab","$","CK","LP","PARTS","TIPS","VW","canW","ckCopy","ckLiteOf","ckLoad","ckSaveOff","ckSnap","ckStat","ckcSave","closeCk","esc","fail","findItem","imgSrc","items","jumpTop","openLb","persist","rtgH","trashIds","upBusy"];
 var NK_FN=["$","ckCopy","ckLiteOf","ckLoad","ckSaveOff","ckSnap","ckStat","ckcSave","closeCk","esc","fail","findItem","imgSrc","jumpTop","openLb","persist","rtgH","trashIds","upBusy"];
 var NI_KEYS=["v","IW","VW","imgSrc","findItem","segArr","curSeg","ckWarm","tab","items","apiPost","waitReady","pageOk","vis","netMsg"];
 var NI_FN=["imgSrc","findItem","segArr","curSeg","ckWarm","tab","items","apiPost","waitReady","pageOk","netMsg"];
 var NB_KEYS=["v","$","IDBM","apiGet","apiPost","apiUrl","capP","hs","netMsg","nrm","refresh","items","canW","pendAdd","bumpVer"];
 var NB_FN=["$","apiGet","apiPost","apiUrl","capP","hs","netMsg","nrm","refresh","pendAdd","bumpVer"];
+var NP_KEYS=["v","items","esc","su","addrOf","findItem","persist","openDv","canW","fail"];
 var NT_KEYS=["v","apiGet","apiPost","items","esc","su","imgSrc","addrOf","stName","fmt","ls","openDv","openEdit","canW","idbGet","idbSave","del"];
 var MM_NAMES={0:"Tắt (Chỉ DINOv3)",2:"Trung tâm 75% + CSLS",3:"Patch Token + MaxSim + Spatial + CSLS",4:"Patch + Spatial + Trung tâm + CSLS"};
 function dupSfx(){
@@ -66,7 +67,7 @@ function dupCfg(){
     mm=mv<2?(v===0?0:3):((v===0||v===2||v===3||v===4)?v:3);
   }
   return{th:th,algo:0,mm:mm}}
-var MOD={Ck:["init","renderCk","ckFlush","ckPersist"],Img:["init","openLb","iwGal","iwNow","iwIntent","iwCkNow"],Dup:["pull","init","open","close","sync","closeZoom"],Bk:["init"]};
+var MOD={Ck:["init","renderCk","ckFlush","ckPersist"],Img:["init","openLb","iwGal","iwNow","iwIntent","iwCkNow"],Dup:["pull","init","open","close","sync","closeZoom"],Bk:["init"],Ap:["init","open","close","sync","audit","repair","fromVd","guard"]};
 var IDS=["list","ckb","lb","lbi","lbc","lbn","lbp","upd","pgCk","bk","bd","bsel","bim","bm"];
 var NET=/failed to fetch|load failed|networkerror|network request|internet connection|mất kết nối|aborted/i;
 var LIM={s:3000,l:700,w:360};
@@ -75,7 +76,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function kb(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 
 /* ---------- Chờ các thành phần nạp xong (tối đa 10 giây) ---------- */
-function ready(){return !!(window.NK&&window.NI&&window.NT&&window.NB&&window.Ck&&window.Img&&window.Dup&&window.Bk)}
+function ready(){return !!(window.NK&&window.NI&&window.NT&&window.NP&&window.NB&&window.Ck&&window.Img&&window.Dup&&window.Ap&&window.Bk)}
 function wait(){
   return new Promise(function(res){
     var t0=Date.now();
@@ -117,8 +118,8 @@ function chkComponents(add,w,M){
   var g="Thành phần";
   if(!w.ok){
     M.compBroken=true;
-    ["NK","NI","NT","NB","Ck","Img","Dup","Bk"].forEach(function(k){if(!window[k])add("bad",g,k+" chưa sẵn sàng sau 10 giây (tệp liên quan không nạp được hoặc index.html chạy lỗi)","COMP_NOT_READY")});
-  }else add("ok",g,"Đủ NK, NI, NT, NB, Ck, Img, Dup, Bk (sẵn sàng sau "+w.ms+" ms kể từ lúc kiểm tra)");
+    ["NK","NI","NT","NP","NB","Ck","Img","Dup","Ap","Bk"].forEach(function(k){if(!window[k])add("bad",g,k+" chưa sẵn sàng sau 10 giây (tệp liên quan không nạp được hoặc index.html chạy lỗi)","COMP_NOT_READY")});
+  }else add("ok",g,"Đủ NK, NI, NT, NP, NB, Ck, Img, Dup, Ap, Bk (sẵn sàng sau "+w.ms+" ms kể từ lúc kiểm tra)");
   Object.keys(MOD).forEach(function(m){
     if(!window[m])return;
     var miss=MOD[m].filter(function(k){return typeof window[m][k]!=="function"});
@@ -127,6 +128,7 @@ function chkComponents(add,w,M){
   if(window.Img&&!(G("lb")&&typeof G("lb").onclick==="function")){M.compBroken=true;add("bad",g,"img.js đã nạp nhưng chưa khởi tạo (Img.init chưa chạy)","MOD_NOT_INIT")}
   if(window.Bk&&!(G("bk")&&G("bk").dataset.ready==="1")){M.compBroken=true;add("bad",g,"bk.js đã nạp nhưng chưa khởi tạo (Bk.init chưa chạy, nút Sao lưu/khôi phục sẽ không hoạt động)","MOD_NOT_INIT")}
   if(window.Dup&&!(G("dupd")&&G("dupb"))){M.compBroken=true;add("bad",g,"dup.js đã nạp nhưng chưa dựng giao diện Kiểm tra trùng","MOD_NOT_INIT")}
+  if(window.Ap&&!(G("apb")&&G("apb").dataset.ready==="1")){M.compBroken=true;add("bad",g,"ap.js đã nạp nhưng chưa dựng nút Lịch xem (Ap.init chưa chạy hoặc cầu nối NP lệch phiên bản)","MOD_NOT_INIT")}
   if(NOTRAP)add("warn",g,"Thiếu đoạn bắt lỗi sớm (window.__dbg) trong <head> của index.html: lỗi và tác vụ treo xảy ra trước khi dbg.js nạp sẽ không được ghi lại");
   var noId=IDS.filter(function(i){return !G(i)});
   if(noId.length){M.compBroken=true;add("bad",g,"Thiếu phần tử trong trang: "+noId.join(", "),"DOM_MISSING")}}
@@ -140,7 +142,7 @@ function bridge(add,obj,name,keys,fns,M){
   }else add("ok","Cầu nối",name+": đủ "+keys.length+" mục")}
 var S_KEYS=["id","cur","dirty","t","q","upN","saveN","err","fresh","trashQ","upQ","c","a"];
 function chkBridgeVer(add,M){
-  [["NK","Ck"],["NI","Img"],["NT","Dup"],["NB","Bk"]].forEach(function(p){
+  [["NK","Ck"],["NI","Img"],["NT","Dup"],["NP","Ap"],["NB","Bk"]].forEach(function(p){
     var a=window[p[0]],b=window[p[1]];if(!a||!b)return;
     if(a.v!==b.v){M.bridgeBroken=true;add("bad","Cầu nối",p[0]+" v"+a.v+" khác "+p[1]+" v"+b.v+" (index.html và tệp con không cùng phiên bản)","BRIDGE_VER")}
     else add("ok","Cầu nối",p[0]+" và "+p[1]+" cùng phiên bản v"+a.v)});
@@ -152,6 +154,7 @@ function chkBridges(add,M){
   bridge(add,window.NK,"NK (ck.js)",NK_KEYS,NK_FN,M);
   bridge(add,window.NI,"NI (img.js)",NI_KEYS,NI_FN,M);
   bridge(add,window.NT,"NT (dup.js)",NT_KEYS,NT_KEYS.filter(function(k){return k!=="v"}),M);
+  bridge(add,window.NP,"NP (ap.js)",NP_KEYS,NP_KEYS.filter(function(k){return k!=="v"}),M);
   bridge(add,window.NB,"NB (bk.js)",NB_KEYS,NB_FN,M);
   chkBridgeVer(add,M)}
 function chkRes(add){
@@ -323,6 +326,20 @@ function chkData(add,M){
     if(K.S&&((K.S.upN||0)>0||(K.S.upQ&&K.S.upQ.length)))add("info",g,(K.S.upN||(K.S.upQ&&K.S.upQ.length))+" ảnh đang tải lên");
     if(K.S&&K.S.trashQ&&K.S.trashQ.length)add("info",g,K.S.trashQ.length+" ảnh chờ chuyển vào thùng rác")}
   return checkCkc}
+/* Lịch hẹn xem (ap.js): kiểm dữ liệu it.ap trên máy; sửa bằng Ap.repair() (bước AP_REPAIR) */
+function chkAp(add,M){
+  var g="Lịch hẹn xem",a;
+  if(!window.Ap)return;
+  if(typeof window.Ap.audit!=="function"){add("info",g,"ap.js trên máy này chưa có Ap.audit/Ap.repair: cập nhật ap.js, tăng phiên bản sw.js rồi mở lại app 2 lần");return}
+  try{a=window.Ap.audit()}catch(e){add("bad",g,"Ap.audit lỗi: "+(e&&e.message||e),"AP_AUDIT_ERR");return}
+  M.apFix=a.fix;M.apVd=a.vd;M.apLost=a.lost;
+  if(!a.items){add("ok",g,"Chưa có lịch hẹn nào (căn chỉ có \"Ngày hẹn xem\" cũ vẫn hiện trong Lịch xem)");return}
+  add("ok",g,a.n+" lịch ở "+a.items+" căn · sắp tới "+a.up+" · quá hạn chưa cập nhật "+a.late);
+  if(a.late)add("info",g,a.late+" lịch đã quá ngày nhưng còn ở trạng thái Chờ: mở Lịch xem > Quá hạn để chọn Đã xem / Dời / Hủy");
+  if(a.outW)add("warn",g,a.outW+" lịch chờ thuộc căn đã \"Loại\": tự sửa được (chuyển sang Hủy)","AP_OUT");
+  if(a.fix)add("warn",g,a.fix+" căn có lịch sai định dạng (mã trùng/thiếu, giờ hoặc trạng thái lạ): tự sửa được","AP_FORMAT");
+  if(a.vd)add("warn",g,a.vd+" căn có \"Ngày hẹn xem\" lệch lịch chờ gần nhất: tự sửa được","AP_VD");
+  if(a.lost)add("bad",g,a.lost+" căn có lịch hỏng (ngày không hợp lệ hoặc dữ liệu không đọc được), cần sửa tay: "+a.names.slice(0,3).join(", "),"AP_LOST")}
 function clk(s){return new Date(B.t+s).toLocaleTimeString("vi-VN")}
 /* app.js là bản gộp ck/img/dup/bk: đổi vị trí ký tự (x.p, từ LoAF) thành tên file gốc nhờ window.__APPMAP do build.js chèn. */
 function lafSeg(x){
@@ -981,6 +998,13 @@ function chkSyncSrv(add,base,d,SM){
     if((s.st||"new")!==(lm[k].st||"new"))stD++;
     if(imgsOf(s).slice().sort().join(",")!==imgsOf(lm[k]).slice().sort().join(","))imD++});
   Object.keys(sm).forEach(function(k){if(!lm[k])onlyS++});
+  (function(){   /* lịch hẹn xem (it.ap): máy chủ có lưu và khớp máy không */
+    var lh=0,sh=0,df=0,ja=function(x){var a=x&&x.ap;if(typeof a==="string"){try{a=JSON.parse(a)}catch(e){}}return Array.isArray(a)?a:[]};
+    Object.keys(lm).forEach(function(k){var a=ja(lm[k]),b=sm[k]?ja(sm[k]):null;if(a.length)lh++;if(b&&b.length)sh++;if(b&&JSON.stringify(a)!==JSON.stringify(b))df++});
+    if(!lh&&!sh)return;
+    if(lh&&!sh){SM.apUnsupported=true;add("warn","Lịch hẹn xem","Máy có lịch hẹn ở "+lh+" căn nhưng máy chủ không trả về cột ap: dán Code.gs mới (có cột ap) vào Apps Script rồi Deploy > Manage deployments > Edit > New version, nếu không lịch hẹn chỉ nằm trên máy này")}
+    else if(df){SM.apDesync=true;add("warn","Lịch hẹn xem","Lịch hẹn của "+df+" căn khác máy chủ. Kéo làm mới danh sách; nếu vừa sửa ở nơi khác thì đợi đồng bộ, nếu vẫn lệch hãy mở Lịch xem rồi lưu lại lịch đó")}
+    else add("ok","Lịch hẹn xem","Lịch hẹn khớp máy chủ ("+sh+" căn)")})();
   var fpS=fpItems(sv),fpL=fpItems(loc);
   if(fpS===fpL)add("ok",g,"Danh sách căn & ảnh trên máy khớp máy chủ · mã "+fpS+" · "+sv.length+" căn");
   else{
@@ -1123,7 +1147,7 @@ function run(force){
     L.push({s:s,g:g,t:t});
     if(code)F.push({c:code,s:s,g:g,t:t})}
   function fin(){
-    if(S&&S.SM){M.srvItemMismatch=S.SM.itemMismatch;M.srvRoleMismatch=S.SM.roleMismatch;M.srvHashBehind=S.SM.hashBehind;M.srvDupDesync=S.SM.dupDesync;M.srvPosDesync=!!S.SM.posDesync;M.srvPosUnsupported=!!S.SM.posUnsupported;M.srvPairConflict=S.SM.pairConflict||0;M.srvOnlyLocal=S.SM.onlyLocal||0;M.srvMmDesync=!!S.SM.mmDesync;M.srvMmUnsupported=!!S.SM.mmUnsupported;M.srvMmBehind=S.SM.mmBehind||0;M.srvMmShrink=!!S.SM.mmShrink;M.srvMmOnlyLocal=S.SM.mmOnlyLocal||0;M.srvMmOnlyServer=S.SM.mmOnlyServer||0;M.srvMmPhantomSent=S.SM.mmPhantomSent||0;M.srvMmTotal=S.SM.mmTotal}
+    if(S&&S.SM){M.srvItemMismatch=S.SM.itemMismatch;M.srvApDesync=!!S.SM.apDesync;M.srvApUnsupported=!!S.SM.apUnsupported;M.srvRoleMismatch=S.SM.roleMismatch;M.srvHashBehind=S.SM.hashBehind;M.srvDupDesync=S.SM.dupDesync;M.srvPosDesync=!!S.SM.posDesync;M.srvPosUnsupported=!!S.SM.posUnsupported;M.srvPairConflict=S.SM.pairConflict||0;M.srvOnlyLocal=S.SM.onlyLocal||0;M.srvMmDesync=!!S.SM.mmDesync;M.srvMmUnsupported=!!S.SM.mmUnsupported;M.srvMmBehind=S.SM.mmBehind||0;M.srvMmShrink=!!S.SM.mmShrink;M.srvMmOnlyLocal=S.SM.mmOnlyLocal||0;M.srvMmOnlyServer=S.SM.mmOnlyServer||0;M.srvMmPhantomSent=S.SM.mmPhantomSent||0;M.srvMmTotal=S.SM.mmTotal}
     R={at:Date.now(),L:L,F:F,M:M,P:detectProfile(M),can:CAN};
     running=false;badge();
     var d=G("dbgd");if(d&&d.open)draw();
@@ -1131,7 +1155,7 @@ function run(force){
   return wait().then(function(w){
     chkComponents(add,w,M);chkBridges(add,M);chkRes(add);
     return chkSw(add,M).then(function(){return (force||assetsDue())?chkAssets(add,M):0}).then(function(){return chkCaches(add,M)}).then(function(){return chkStorage(add,M)}).then(function(){return chkIdb(add,M)}).then(function(){return chkSync(add,M)}).then(function(){return chkGpu(add)}).then(function(){
-      chkNative(add);return chkData(add,M)}).then(function(){chkPerf(add);chkMode(add);chkLink(add);chkEnv(add);chkErrors(add)})
+      chkNative(add);return chkData(add,M)}).then(function(){chkAp(add,M);chkPerf(add);chkMode(add);chkLink(add);chkEnv(add);chkErrors(add)})
   }).then(fin,function(e){add("bad","Kiểm tra","Chính bộ kiểm tra bị lỗi: "+(e&&e.message||e),"CHECKER_ERR");return fin()})}
 function allL(){return (S?S.L:[]).concat(R?R.L:[])}
 function cnt(s){return allL().filter(function(x){return x.s===s}).length}
@@ -1427,6 +1451,11 @@ function buildFixPlan(opts){
     addStep({
       id:"DUP_REPUSH",title:"Đẩy lại "+M.srvOnlyLocal+" cặp trùng chỉ có trên máy lên máy chủ",target:"installed",safeSilent:true,needsReload:false,requiresOnline:true,respectsGuard:true,
       run:function(){return Promise.resolve(window.Dup.resync("repush")).then(function(r){return{ok:!!(r&&r.ok),msg:(r&&r.msg)||""}})}})}
+
+  if((M.apFix>0||M.apVd>0)&&window.Ap&&typeof window.Ap.repair==="function"){
+    addStep({
+      id:"AP_REPAIR",title:"Chuẩn hóa lịch hẹn xem lỗi định dạng và đồng bộ lại \"Ngày hẹn xem\"",target:"installed",safeSilent:true,needsReload:false,requiresOnline:true,respectsGuard:true,
+      run:function(){return Promise.resolve(window.Ap.repair()).then(function(r){return{ok:!!(r&&r.ok),msg:(r&&r.msg)||""}})}})}
 
   if(M.mmBad||M.mmStale){
     addStep({
@@ -1886,6 +1915,8 @@ window.Dbg={
   dupScan:function(){return dupScan().then(function(x){x.text=x.L.map(function(l){return"["+l.s+"] "+l.t}).join("\n");return x})},
   fixDup:fixDup,
   mmScan:function(opts){return mmScan(opts).then(function(x){x.text=x.L.map(function(l){return"["+l.s+"] "+l.t}).join("\n");return x})},
-  fixMm:fixMm
+  fixMm:fixMm,
+  apScan:function(){return Promise.resolve(window.Ap&&typeof window.Ap.audit==="function"?window.Ap.audit():null)},
+  fixAp:function(){return window.Ap&&typeof window.Ap.repair==="function"?Promise.resolve(window.Ap.repair()):Promise.resolve({ok:false,msg:"ap.js trên máy này chưa có Ap.repair: cần cập nhật ap.js"})}
 };
 })();
