@@ -113,7 +113,7 @@ function draw(){
 
 function save(it,arr,st,back){
   var o=Object.assign({},it,{ap:arr}),nx=arr.filter(function(a){return a.s==="w"}).sort(function(a,b){return(a.d+(a.h||"99"))<(b.d+(b.h||"99"))?-1:1})[0];
-  if(nx)o.vd=nx.d;
+  if(nx)o.vd=nx.d;else if(!arr.length)o.vd="";
   if(back)o.st=back;
   if(st&&(o.st==="new"||(st==="seen"&&o.st==="contact")))o.st=st;
   if(st==="contact"&&!o.lh)o.lh=today();
@@ -144,11 +144,12 @@ function openFm(x){
   +its.map(function(i){return '<option value="'+esc(i.id)+'"'+(ed.it&&ed.it.id===i.id?" selected":"")+'>'+esc(i.n)+'</option>'}).join("")+'</select></div>'
   +'<div class="g2"><div><label for="apdt">Ngày</label><input id="apdt" type="date" value="'+esc(a.d)+'"></div><div><label for="aphr">Giờ</label><input id="aphr" type="time" value="'+esc(a.h||"")+'"></div></div>'
   +'<div><label for="apnt">Ghi chú</label><input id="apnt" placeholder="Người dẫn, tầng, cổng…" value="'+esc(a.n||"")+'" autocomplete="off" data-lpignore="true" data-1p-ignore></div>'
-  +'<div class="apw" id="apwn" role="alert" hidden></div><div class="foot"><button type="button" class="btn" data-f="no">Hủy</button><button type="button" class="btn p" data-f="ok">Lưu lịch</button></div></div>'}
+  +'<div class="apw" id="apwn" role="alert" hidden></div><div class="foot">'+(ed.a?'<button type="button" class="btn d" data-f="del">Xóa</button><span class="grow"></span>':'')+'<button type="button" class="btn" data-f="no">Hủy</button><button type="button" class="btn p" data-f="ok">Lưu lịch</button></div></div>'}
 
 function fmClick(e){
   var b=e.target.closest("[data-f]");if(!b)return;
   if(b.dataset.f==="no"){closeFm();return}
+  if(b.dataset.f==="del"){if(!ed||!ed.a||!ed.it||!confirm("Xóa lịch hẹn này?"))return;var o=getAp(ed.it).filter(function(z){return z.i!==ed.a.i}),dit=ed.it;closeFm();save(dit,o);return}
   var id=$("apit").value,d=$("apdt").value,h=$("aphr").value,n=$("apnt").value.trim();
   if(!id||!d){var w=$("apwn");w.textContent="Chọn căn và ngày.";w.hidden=false;return}
   var it=N.findItem(id);if(!it)return;
@@ -254,16 +255,19 @@ function qbuild(){
   +'<div class="g2"><div><label for="apqd">Ngày</label><input id="apqd" type="date"></div><div><label for="apqh">Giờ</label><input id="apqh" type="time"></div></div>'
   +'<div><label for="apqt">Ghi chú</label><input id="apqt" placeholder="Người dẫn, tầng, cổng…" autocomplete="off" data-lpignore="true" data-1p-ignore></div>'
   +'<div class="apw" id="apqw" role="alert" hidden></div>'
-  +'<div class="foot"><button type="button" class="btn" id="apqno">Hủy</button><button type="button" class="btn p" id="apqok">Lưu lịch</button></div></div>';
+  +'<div class="foot"><button type="button" class="btn d" id="apqdl" hidden>Xóa</button><span class="grow"></span><button type="button" class="btn" id="apqno">Hủy</button><button type="button" class="btn p" id="apqok">Lưu lịch</button></div></div>';
   document.body.appendChild(d);
   $("apqx").onclick=$("apqno").onclick=function(){d.close()};
-  $("apqok").onclick=qsave;$("apqs").onchange=function(){qfill($("apqs").value)}}
+  $("apqok").onclick=qsave;$("apqdl").onclick=qdel;$("apqs").onchange=function(){qfill($("apqs").value)}}
 var qex=[];
 function qlbl(a){return dmy(a.d)+(a.h?" "+a.h:"")+(a.n?" · "+a.n:"")}
 function qfill(aid){   /* aid = mã lịch cũ cần sửa; rỗng = lịch mới */
   var a=qex.filter(function(z){return z.i===aid})[0];
   $("apqd").value=a?a.d:today();$("apqh").value=a?(a.h||""):"";$("apqt").value=a?(a.n||""):"";$("apqw").hidden=true;
-  $("apqtt").textContent=a?"Sửa lịch xem":"Thêm vào lịch xem"}
+  $("apqtt").textContent=a?"Sửa lịch xem":"Thêm vào lịch xem";$("apqdl").hidden=!a}
+function qdel(){
+  var it=N.findItem(qid),aid=$("apqs").value;if(!it||!aid||!confirm("Xóa lịch hẹn này?"))return;
+  var arr=getAp(it).filter(function(z){return z.i!==aid});$("apq").close();save(it,arr)}
 function quick(id){
   if(!N||!N.canW())return;
   var it=N.findItem(id);if(!it)return;
