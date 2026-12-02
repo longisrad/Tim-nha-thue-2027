@@ -422,7 +422,7 @@ function chkErrors(add){
     var own=/\/(ck|img|dup|dbg|sw)\.js|index\.html/.test(x.s||"")||x.k==="load";
     var net=NET.test(x.m);
     var lv=net?"info":(x.k==="load"||own)?"bad":"warn";
-    var where=x.s?" ("+x.s.split("/").pop()+(x.l?":"+x.l:"")+")":"";
+    var where=x.s?" ("+x.s.split("/").pop()+(x.l?":"+x.l:"")+(x.c?":"+x.c:"")+")":"";if(x.x)where+=" ‹ "+x.x;
     add(lv,g,"["+x.k+" +"+(x.t/1000).toFixed(1)+"s] "+x.m+where)})}
 
 /* ---------- Theo dõi mạng thụ động + kiểm tra IndexedDB ---------- */
@@ -1571,7 +1571,6 @@ var CSS="#dbgd .form{gap:10px}"+
 "#dbgw .dbgwi span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#dbgw .dbgwm{color:var(--mute,#666)}"+
  "@supports (transition-behavior:allow-discrete){#dbgb,#dbgw{transition:opacity .16s ease-in,translate .16s ease-in,display .16s allow-discrete}#dbgw[hidden]{opacity:0;translate:0 -8px}#dbgb[hidden]{opacity:0;translate:0 8px}}"+
 "#dbgd .dbgst{background:var(--glass-bar);-webkit-backdrop-filter:blur(var(--gb)) saturate(1.6);backdrop-filter:blur(var(--gb)) saturate(1.6)}"+
-"@media not (prefers-reduced-transparency:reduce){#dbgd .dbgst{border-bottom-color:transparent}}"+
 "#dbgd details.dbgg,#dbgd .dbgprof{border-radius:12px;box-shadow:inset 0 1px 0 var(--hi)}"+
 "#dbgd details.dbgg{background-image:linear-gradient(155deg,var(--sheen),transparent 48%)}";
 var ICON={ok:"✓",warn:"⚠",bad:"✕",info:"•"};

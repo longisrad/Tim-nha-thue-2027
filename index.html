@@ -3,8 +3,8 @@
 <head>
 <script>(function(){var E=window.__dbg={e:[],lt:0,ltn:0,lts:[],t:Date.now()};function K(a,n,o){if(a.length<n){a.push(o);return}var m=0,i;for(i=1;i<a.length;i++)if(a[i].d<a[m].d)m=i;if(o.d>a[m].d)a[m]=o}
 var NETRE=/failed to fetch|load failed|networkerror|network request|internet connection|aborted/i;
-function add(k,m,s,l){if(E.e.length<40)E.e.push({k:k,m:String(m).slice(0,300),s:s||"",l:l||0,t:Date.now()-E.t});if(E.poke)E.poke();else if(!NETRE.test(String(m)))E.wake("err")}
-window.addEventListener("error",function(v){var t=v.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||t.tagName==="LINK"))add("load",t.src||t.href||"");else add("js",v.message,v.filename,v.lineno)},true);
+function add(k,m,s,l,c,st){if(E.e.length<40)E.e.push({k:k,m:String(m).slice(0,300),s:s||"",l:l||0,c:c||0,x:st?String(st).split("\n").slice(1,4).map(function(z){return z.trim().replace(/^at /,"").replace(/https?:\/\/[^\s\/]+\//g,"")}).join(" < ").slice(0,240):"",t:Date.now()-E.t});if(E.poke)E.poke();else if(!NETRE.test(String(m)))E.wake("err")}
+window.addEventListener("error",function(v){var t=v.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||t.tagName==="LINK"))add("load",t.src||t.href||"");else add("js",v.message,v.filename,v.lineno,v.colno,v.error&&v.error.stack)},true);
 window.addEventListener("unhandledrejection",function(v){var r=v.reason;add("promise",r&&r.message?r.message:r)});
 try{new PerformanceObserver(function(l){l.getEntries().forEach(function(x){E.lt+=x.duration;E.ltn++;K(E.lts,120,{s:Math.round(x.startTime),d:Math.round(x.duration)})})}).observe({type:"longtask",buffered:true})}catch(e){}
 /* Danh sách chi tiết giữ các lần NẶNG NHẤT (không phải các lần đầu tiên), tối đa 120 tác vụ treo và 60 khung hình. */
@@ -660,6 +660,11 @@ dialog:not(#lb){--line:color-mix(in srgb,var(--ink) 30%,transparent);--line-2:co
 /* Menu Debug: hộp thoại và thanh tiêu đề dính cùng nền đặc (liền một màu) để chữ trượt lên không chui qua/đè lên tiêu đề */
 dialog#dbgd,dialog#dbgd .dbgst{background:var(--bg)}
 dialog#dbgd .dbgst{-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
+/* Chống nháy ở khu vực tab khi chuyển tab:
+   - thanh tab và dải trạng thái nằm trên lớp riêng, blur chỉ còn blur (bỏ saturate) nên bớt tính lại mỗi khung hình khi nội dung bên dưới đổi và hoạt ảnh trang chạy;
+   - tab đang chọn: vòng viền + nền mờ vào cùng nhịp (trước đây vòng hiện ngay còn nền mờ dần 0,15 s nên thấy chớp). */
+.tabs,body::before{-webkit-backdrop-filter:blur(var(--gb));backdrop-filter:blur(var(--gb));transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.tab{transition:color .15s,background-color .15s,box-shadow .15s}
 </style>
 <body>
 <div class="wrap">
@@ -835,7 +840,7 @@ var $=function(i){return document.getElementById(i)};
 var DR=[["add:today","Thêm · hôm nay"],["add:p7","Thêm · 7 ngày qua"],["add:p30","Thêm · 30 ngày qua"],["vd:today","Hẹn xem · hôm nay"],["vd:n7","Hẹn xem · 7 ngày tới"],["vd:p7","Hẹn xem · 7 ngày qua"],["lh:today","Liên hệ · hôm nay"],["lh:p7","Liên hệ · 7 ngày qua"],["lh:p30","Liên hệ · 30 ngày qua"],["custom","Chọn khoảng…"]];
 ["drg","mrg"].forEach(function(i){$(i).insertAdjacentHTML("beforeend",DR.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join(""))});
 var API_URL=""; // Có thể dán link Web app (…/exec) vào đây để mọi người khỏi phải nhập
-var UK="nha-thue-url",KK="nha-thue-key",LC="nha-thue-c2",role=null,canW=false,upl=0,dataVer="";
+var UK="nha-thue-url",KK="nha-thue-key",LC="nha-thue-c2",role=null,canW=false,upl=0,dataVer="",srvOk=false;
 function ls(k,v){if(v!==undefined&&IDBM.mirrored(k))IDBM.save(k,v);try{if(v===undefined)return localStorage.getItem(k)||"";if(v==="")localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return ""}}
 function apiUrl(){return API_URL||ls(UK)}
 function getJ(r){return r.json()}
@@ -934,7 +939,7 @@ function refresh(silent){
   return apiGet("&since="+encodeURIComponent(dataVer)+"&app="+encodeURIComponent(apiUrl())).then(function(d){
     if(v0!==wver||pend>0){if(!silent)banner(canW?"":"Chế độ chỉ xem.");return}
     if(!d.ok){dataVer="";banner(d.error||"Không có quyền.");openSetup(d.error||"Mã truy cập không đúng hoặc không có quyền.");return}
-    var r0=role;role=d.role;canW=role==="edit";
+    srvOk=true;var r0=role;role=d.role;canW=role==="edit";
     if(d.same){applyRole();if(r0!==role){dataRev++;render()}schedWarm();if(!silent||($("dupd")&&$("dupd").open))dupPullBg(false);return}
     if(!r0)enterAnim();
     var next=nrm(d.items||[]),mg=items.length?mergeItems(items,next):{list:next,changed:true};
@@ -956,9 +961,33 @@ function persist(o,fck){
   wver++;pend++;dataRev++;render();
   var s=Object.assign({},o);if(fck)s.ck=fck;
   return apiPost("save",{item:s}).then(function(d){pend--;saved(d,1);return d},function(e){pend--;dataVer="";throw e})}
+/* ---------- Dọn cache ảnh (img-v1, do sw.js ghi) ----------
+   Mỗi bản (APK, PWA) có cache riêng nên xóa căn ở bản này không dọn được bản kia: ngoài việc dọn ngay khi xóa căn,
+   imgSweep định kỳ xóa các ảnh trong cache không còn thuộc căn nào (chỉ khi đã đối chiếu với máy chủ). Khóa cache: lh3.googleusercontent.com/d/<id>=w<px> */
+var IC_RE=/^https:\/\/lh3\.googleusercontent\.com\/d\/([^=\/?]+)=w\d+$/;
+function imgIdsOf(it){var c=(it&&it.ck)||{};return [].concat((it&&it.im)||[],c.vi||[],c.im||[]).filter(function(x){return x&&String(x).indexOf("data:")!==0})}
+function icKeep(){var k={};items.forEach(function(it){imgIdsOf(it).forEach(function(x){k[x]=1})});return k}
+function icDrop(test){
+  if(!window.caches)return Promise.resolve(0);
+  return caches.open("img-v1").then(function(c){return c.keys().then(function(ks){
+    var del=ks.filter(function(r){var m=IC_RE.exec(r.url);if(!m)return false;var id=m[1];try{id=decodeURIComponent(id)}catch(e){}return test(id,m[1])});
+    return Promise.all(del.map(function(r){return c.delete(r)})).then(function(){return del.length})})}).catch(function(){return 0})}
+function purgeImgCache(ids){
+  if(!ids||!ids.length)return;
+  var keep=icKeep(),gone={};ids.forEach(function(x){if(!keep[x])gone[x]=1});
+  if(Object.keys(gone).length)icDrop(function(id,raw){return gone[id]||gone[raw]})}
+function imgSweep(tries){
+  var again=function(){if((tries||0)<3)setTimeout(function(){imgSweep((tries||0)+1)},60000)};
+  if(!window.caches||!srvOk||!items.length||pend>0||($("dlg")&&$("dlg").open)){again();return}
+  var now=Date.now(),last=0;try{last=+localStorage.getItem("ic-sweep")||0}catch(e){}
+  if(now-last<432e5)return;   /* tối đa 1 lần / 12 giờ */
+  var keep=icKeep();
+  icDrop(function(id,raw){return !keep[id]&&!keep[raw]}).then(function(){try{localStorage.setItem("ic-sweep",String(now))}catch(e){}})}
+window.addEventListener("load",function(){setTimeout(imgSweep,30000)});
 function removeItem(id){
+  var gids=imgIdsOf(findItem(id));
   var old=items;items=items.filter(function(x){return x.id!==id});wver++;pend++;dataRev++;render();
-  return apiPost("delete",{id:id}).then(function(d){pend--;saved(d)},function(e){pend--;dataVer="";items=old;dataRev++;render();throw e})}
+  return apiPost("delete",{id:id}).then(function(d){pend--;saved(d);purgeImgCache(gids)},function(e){pend--;dataVer="";items=old;dataRev++;render();throw e})}
 function trashIds(ids){ids=(ids||[]).filter(Boolean);if(!ids.length)return Promise.resolve();return apiPost("trash",{ids:ids},20000).catch(function(){})}
 function rtgH(n){n=Math.max(0,Math.min(5,Math.round(+n||0)));return n?'<span class="rtg" title="'+n+'/5 điểm"><span class="sr">'+"★".repeat(n)+"☆".repeat(5-n)+'</span><b>'+n+'/5</b></span>':'<span class="rtg no" title="Chưa chấm điểm"><span class="sr">☆☆☆☆☆</span>chưa chấm</span>'}
 function fail(e){alert("Chưa lưu được: "+(e&&e.message?e.message:"lỗi kết nối")+". Hãy thử lại.")}
