@@ -96,6 +96,7 @@ function draw(){
     +(a.s!=="w"?'<span class="pill">'+SN[a.s]+'</span>':'')+'</div><div class="apk">'
     +(ph?'<a class="btn" href="tel:'+esc(ph)+'">Gọi</a>':'')
     +'<a class="btn" href="'+esc(mapOf(it))+'" target="_blank" rel="noopener">Bản đồ</a>'
+    +(a.s==="w"?'<a class="btn" href="'+esc(gcalOf(x))+'" target="_blank" rel="noopener">Thêm lịch</a>':'')
     +(w&&a.s==="w"?'<button type="button" class="btn p" data-k="done">Đã xem</button><button type="button" class="btn" data-k="edit">Dời</button><button type="button" class="btn d" data-k="cancel">Hủy</button>':'')
     +(w&&a.s!=="w"?'<button type="button" class="btn" data-k="redo">Đặt lại chờ</button><button type="button" class="btn d" data-k="del">Xóa</button>':'')
     +'</div></div>'});
@@ -148,12 +149,16 @@ function fmClick(e){
   closeFm();save(it,arr,"contact")}
 
 function icsEsc(s){return String(s||"").replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n")}
+function gcalOf(x){var a=x.a,it=x.it,t=function(d,h){return d.replace(/-/g,"")+(h?"T"+h.replace(":","")+"00":"")},e=new Date(a.d+"T"+(a.h||"00:00")+":00"),e1=new Date(e.getTime()+(a.h?36e5:864e5));
+  var en=a.h?t(ymd(e1),pad(e1.getHours())+":"+pad(e1.getMinutes())):t(ymd(e1));
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Xem nhà: "+it.n)+"&dates="+t(a.d,a.h)+"/"+en
+    +"&location="+encodeURIComponent(N.addrOf(it)||"")+"&details="+encodeURIComponent([a.n,phoneOf(it)].filter(Boolean).join(" · "))}
 function icsFold(l){var o=[];while(l.length>73){o.push(l.slice(0,73));l=" "+l.slice(73)}o.push(l);return o.join("\r\n")}
 function b64(txt){var b=new TextEncoder().encode(txt),r="";for(var k=0;k<b.length;k+=8192)r+=String.fromCharCode.apply(null,b.subarray(k,k+8192));return btoa(r)}
 function dl(f,txt){
   var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.style.display="none";document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
-  msg("Đã tạo file lich-xem-nha.ics. Mở file trong mục Tải xuống để thêm vào lịch")}
+  msg("Đã thử tải file .ics. Nếu máy không mở ra, bấm nút Thêm lịch ở từng lịch hẹn")}
 function exportIcs(){
   var t=today(),L=all().filter(function(x){return inMode(x,mode,t)&&x.a.s==="w"});
   if(!L.length){msg("Không có lịch chờ nào để xuất");return}
@@ -221,6 +226,42 @@ function repair(){
   return jobs.reduce(function(p,o){return p.then(function(){return N.persist(o)})},Promise.resolve())
     .then(function(){draw();return{ok:true,msg:"Đã chuẩn hóa lịch hẹn của "+jobs.length+" căn"+tail}},function(e){return{ok:false,msg:"Không lưu được lịch hẹn: "+(e&&e.message||e)}})}
 /* Gọi từ persist() của index.html trước mỗi lần lưu căn: căn chuyển sang "Loại" thì mọi lịch còn chờ tự chuyển sang Hủy */
+/* ---------- Thêm nhanh một lịch hẹn từ nút trên thẻ căn / chi tiết / Tổng hợp (nút data-apq do index.html dựng) ---------- */
+var qid=null;
+function qcss(){
+  if($("apcssq"))return;var s=document.createElement("style");s.id="apcssq";
+  s.textContent="#apq .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#apq .apb{display:flex;gap:8px;align-items:center;margin-top:2px}#apq .apw{color:var(--danger);font-size:var(--fs-s)}#apq .apqn{margin:0;font-weight:700;overflow-wrap:anywhere}";
+  document.head.appendChild(s)}
+function qbuild(){
+  if($("apq"))return;qcss();
+  var d=document.createElement("dialog");d.id="apq";
+  d.innerHTML='<div class="form"><div class="dh"><h2>Thêm vào lịch xem</h2><button type="button" class="xc" id="apqx" aria-label="Đóng"></button></div>'
+  +'<p class="apqn" id="apqn"></p>'
+  +'<div class="g2"><input id="apqd" type="date" aria-label="Ngày"><input id="apqh" type="time" aria-label="Giờ"></div>'
+  +'<input id="apqt" placeholder="Ghi chú (người dẫn, tầng, cổng…)" autocomplete="off" aria-label="Ghi chú">'
+  +'<div class="apw" id="apqw" role="alert" hidden></div>'
+  +'<div class="apb"><button type="button" class="btn p" id="apqok">Lưu lịch</button><button type="button" class="btn" id="apqno">Hủy</button></div></div>';
+  document.body.appendChild(d);
+  $("apqx").onclick=$("apqno").onclick=function(){d.close()};
+  $("apqok").onclick=qsave}
+function quick(id){
+  if(!N||!N.canW())return;
+  var it=N.findItem(id);if(!it)return;
+  build();qbuild();qid=id;
+  $("apqn").textContent=it.n||"";$("apqd").value=today();$("apqh").value="";$("apqt").value="";$("apqw").hidden=true;
+  var d=$("apq");if(!d.open)d.showModal()}
+function qsave(){
+  var it=N.findItem(qid),d=$("apqd").value,h=$("apqh").value,n=$("apqt").value.trim(),w=$("apqw");
+  if(!it){$("apq").close();return}
+  if(!okD(d)){w.textContent="Chọn ngày hẹn xem.";w.hidden=false;return}
+  var clash=h&&all().filter(function(x){return x.a.s==="w"&&x.a.d===d&&x.a.h===h});
+  if(clash&&clash.length&&!confirm("Đã có lịch lúc "+h+" ngày "+dmy(d)+" ("+clash[0].it.n+"). Vẫn lưu?"))return;
+  var arr=getAp(it);arr.push({i:newId(),d:d,h:h,s:"w",n:n});
+  $("apq").close();save(it,arr,"contact")}
+function onQuick(e){
+  var b=e.target&&e.target.closest&&e.target.closest("[data-apq]");if(!b)return;
+  e.preventDefault();e.stopPropagation();quick(b.dataset.apq)}
+
 function guard(o){
   if(!o||o.st!=="out")return o;
   var raw=arrOf(o);
@@ -239,7 +280,7 @@ function skew(v){
   try{console.error(m);var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 14px;background:#b3261e;color:#fff;font:14px/1.4 sans-serif";(document.body||document.documentElement).appendChild(d);setTimeout(function(){d.remove()},8000)}catch(e){}}
 function mkBtn(){
   if(!$("apcss0")){var s=document.createElement("style");s.id="apcss0";
-    s.textContent="#apb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:1px 10px;min-height:24px;font:inherit;font-size:var(--fs-xs);line-height:1.4;font-weight:700;white-space:nowrap;cursor:pointer}#apb:active{transform:scale(.95)}#aprow{display:flex;margin:0 0 var(--sp-2)}";
+    s.textContent="#apb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:3px 14px;min-height:30px;font:inherit;font-size:var(--fs-sm,13px);line-height:1.4;font-weight:700;white-space:nowrap;cursor:pointer}#apb:active{transform:scale(.95)}#aprow{display:flex;justify-content:flex-end;margin:0 0 var(--sp-2)}";
     document.head.appendChild(s)}
   var b=$("apb");
   if(!b){b=document.createElement("button");b.type="button";b.id="apb";b.textContent="Lịch xem"}
@@ -258,9 +299,9 @@ function init(nt){
   var nv=N||window.NP;
   if(!nv)return;
   if(nv.v!==KV){skew(nv.v);return}
-  N=nv;inited=true;mkBtn()}
+  N=nv;inited=true;mkBtn();document.addEventListener("click",onQuick,true)}
 
-window.Ap={v:KV,init:init,open:open,close:close,sync:sync,audit:audit,repair:repair,fromVd:fromVd,guard:guard};
+window.Ap={v:KV,quick:quick,init:init,open:open,close:close,sync:sync,audit:audit,repair:repair,fromVd:fromVd,guard:guard};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){init()});
 else init();
 })();

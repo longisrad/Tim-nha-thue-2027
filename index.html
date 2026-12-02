@@ -254,6 +254,10 @@ button.hrt[aria-pressed="true"] svg{fill:currentColor}
 .addr{color:var(--mute);font-size:var(--fs-s);margin:2px 0 0;overflow-wrap:anywhere}
 .price{font-size:20px;font-weight:800;text-align:right;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
 .price small{display:block;font-size:var(--fs-xs);font-weight:500;color:var(--mute);margin-top:2px}
+.apq{flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:50%;cursor:pointer;align-self:flex-start}
+.apq svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.apq:active{transform:scale(.93)}
+.dvtr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dvtr>div{min-width:0}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-s);margin:var(--sp-2) 0 0;color:var(--mute)}
 .facts span b{color:var(--ink);font-weight:600}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:var(--fs-s);font-weight:600;background:var(--bg2,var(--b-new));color:var(--c,var(--s-new))}
@@ -752,7 +756,6 @@ dialog#dbgd .dbgst{-webkit-backdrop-filter:none;backdrop-filter:none;z-index:3}
   </div>
   <div class="g2" id="dprow">
     <div id="dpw"><label for="dp">Tiền cọc (triệu)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="dp" type="number" step="0.1" min="0" inputmode="decimal"></div>
-    <div id="vdw"><label for="vd">Ngày hẹn xem</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="vd" type="date"></div>
   </div>
   <div class="g2" id="onrow">
     <div><label for="on">Tên chủ nhà</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="on"></div>
@@ -1291,6 +1294,7 @@ function buildReal(src){
   if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
   if(!src.some(function(i){return i.id===cur}))cur="";el.value=cur;
 }
+function apqH(it){return canW&&it.st!=="out"?'<button type="button" class="apq" data-apq="'+esc(it.id)+'" aria-label="Thêm vào lịch xem" title="Thêm vào lịch xem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13v5M9.5 15.5h5"/></svg></button>':''}
 function cardH(it,big){
     var rl=big==="real";if(rl)big=false;
     var m=ppm(it),col="var(--s-"+it.st+")",bg="var(--b-"+it.st+")";
@@ -1298,7 +1302,7 @@ function cardH(it,big){
     var th=it.im&&it.im.length?'<div class="th ph"><img alt="Ảnh nhà" loading="lazy" decoding="async" src="'+esc(imgSrc(it.im[0],big?640:200))+'" data-big="'+esc(imgSrc(it.im[0],VW))+'">'+(it.im.length>1?'<b>+'+(it.im.length-1)+'</b>':'')+'</div>':'';
     if(rl)th="";else if(big&&it.im&&it.im.length)th=galH(it.im,it.id);
     h+=(big?th:'')+'<div class="top">'+(big?'':th)+'<div class="mid"><p class="name">'+heartH(it)+esc(it.n)+'</p>'+((addrOf(it)||it.tw)?'<p class="addr">'+(it.tw?'<span class="twb">'+esc(twLbl(it.tw))+'</span>':'')+esc(addrOf(it))+'</p>':"")+'</div>';
-    h+='<div class="price">'+(it.p!=null?fmt(it.p)+' tr':'—')+'<small>'+(m!=null?fmt(Math.round(m*10)/10)+'k/m²':'/tháng')+'</small></div></div>';
+    h+=apqH(it)+'<div class="price">'+(it.p!=null?fmt(it.p)+' tr':'—')+'<small>'+(m!=null?fmt(Math.round(m*10)/10)+'k/m²':'/tháng')+'</small></div></div>';
     h+='<div class="facts"><span class="pill">'+stName(it.st)+'</span>';
     if(it.ar)h+='<span><b>'+fmt(it.ar)+'</b> m²</span>';
     if(it.dp!=null)h+='<span>Cọc <b>'+fmt(it.dp)+'</b> tr</span>';
@@ -1377,7 +1381,7 @@ function openForm(id){
   var it=items.filter(function(x){return x.id===id})[0]||{st:"new"};
   $("ft").textContent=id?"Sửa thông tin":"Thêm nhà";
   $("del").hidden=!id;
-  var map={n:"n",a:"a",tw:"tw",d:"d",w:"w",st:"st",p:"p",ar:"ar",dp:"dp",u:"u",sv:"fe",ph:"ph",on:"on",sn:"sn",sp:"sp",mp:"mp",vd:"vd",lh:"lh",lk:"lk"};
+  var map={n:"n",a:"a",tw:"tw",d:"d",w:"w",st:"st",p:"p",ar:"ar",dp:"dp",u:"u",sv:"fe",ph:"ph",on:"on",sn:"sn",sp:"sp",mp:"mp",lh:"lh",lk:"lk"};
   for(var k in map){var v=it[k];$(map[k]).value=v==null?"":v}
   buildSales(it);buildAreas(it);buildTowers(it);buildWards(it);syncSt();
   formTok++;upQ=[];upBad=[];PVS.els={};PVS.nm={};editDr=it.dr||"";editIm=(it.im||[]).slice();origIm=editIm.slice();formTrash=[];$("im").value="";setIms("");svLock();renderPv();if(!$("dlg").open)$("dlg").showModal();
@@ -1465,7 +1469,7 @@ $("ssel").onchange=function(){
 };
 $("f").addEventListener("submit",function(e){
   e.preventDefault();
-  var o={n:$("n").value.trim(),a:$("a").value.trim(),tw:$("tw").value.trim(),d:$("d").value.trim(),w:$("w").value.trim(),st:$("st").value,p:num($("p").value),ar:num($("ar").value),dp:num($("dp").value),u:$("u").value.trim(),sv:$("fe").value.trim(),ph:$("ph").value.trim(),on:$("on").value.trim(),sn:$("sn").value.trim(),sp:$("sp").value.trim(),mp:$("mp").value.trim(),im:editIm.slice(),vd:$("vd").value,lh:$("lh").value,lk:$("lk").value.trim()};
+  var o={n:$("n").value.trim(),a:$("a").value.trim(),tw:$("tw").value.trim(),d:$("d").value.trim(),w:$("w").value.trim(),st:$("st").value,p:num($("p").value),ar:num($("ar").value),dp:num($("dp").value),u:$("u").value.trim(),sv:$("fe").value.trim(),ph:$("ph").value.trim(),on:$("on").value.trim(),sn:$("sn").value.trim(),sp:$("sp").value.trim(),mp:$("mp").value.trim(),im:editIm.slice(),lh:$("lh").value,lk:$("lk").value.trim()};
   if(!editIm.length)o.dr="";else if(editDr)o.dr=editDr;
   if(!o.n)return;
   if(upl>0){alert("Ảnh đang được tải lên, vui lòng đợi vài giây.");return}
@@ -1564,7 +1568,7 @@ function openDv(id){var it=findItem(id);if(!it)return;
   var ad=addrOf(it);
   var h='<div style="--c:'+col+';--bg2:'+bg+'">';
   h+='<div id="dvhw">'+dvHead(it)+'</div>';
-  h+='<div class="dvb"><div><h2 class="dvt">'+esc(it.n)+'</h2>'+(ad?'<p class="dvad"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+IC.pin+'</svg><span>'+esc(ad)+'</span></p>':'')+(it.tw?'<p class="dvad" style="margin-top:5px"><span class="twb" style="margin:0">'+esc(twLbl(it.tw))+'</span></p>':'')+'</div>';
+  h+='<div class="dvb"><div class="dvtr"><div><h2 class="dvt">'+esc(it.n)+'</h2>'+(ad?'<p class="dvad"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+IC.pin+'</svg><span>'+esc(ad)+'</span></p>':'')+(it.tw?'<p class="dvad" style="margin-top:5px"><span class="twb" style="margin:0">'+esc(twLbl(it.tw))+'</span></p>':'')+'</div>'+apqH(it)+'</div>';
   h+='<div class="dvp"><b>'+(it.p!=null?fmt(it.p)+' tr':'Chưa có giá')+'</b><small>'+(it.p!=null?'/ tháng':'')+(m!=null?' · '+fmt(Math.round(m*10)/10)+'k/m²':'')+'</small>'+(it.rt?'<span class="star" title="'+it.rt+'/5 điểm">'+stars(it.rt)+'</span>':'')+'</div>';
   var ks=[["Diện tích",it.ar?fmt(it.ar)+" m²":""],["Điện / nước",it.u||""],["Phí dịch vụ",it.sv||""],["Tiền cọc",it.dp!=null?fmt(it.dp)+" tr":""],["Hẹn xem",it.vd?dm(it.vd):""],["Đã liên hệ",it.lh?dm(it.lh):""],["Ngày thêm",it.t?dm(ymd(new Date(it.t))):""]].map(function(x){return [x[0],x[1]||"—",!x[1]]});
   if(ks.length)h+='<div class="dvk">'+ks.map(function(x){return '<div><small>'+x[0]+'</small><b'+(x[2]?' class="em"':'')+'>'+esc(x[1])+'</b></div>'}).join("")+'</div>';
@@ -1912,7 +1916,7 @@ function sumCard(it){
   if(it.tw)sub.push('<span>'+esc(twLbl(it.tw))+'</span>');
   if(it.vd)sub.push('<span class="vd">'+ic_("cal")+'Xem '+sd(it.vd)+'</span>');
   if(it.lh)sub.push('<span>'+ic_("tel")+'Liên hệ '+sd(it.lh)+'</span>');
-  var h='<details class="sx cp'+(it.fv?' fv':'')+'" data-id="'+esc(it.id)+'"'+(sxOpen[it.id]?' open':'')+' style="--c:var(--s-'+it.st+');--bg2:var(--b-'+it.st+')"><summary class="sxh"><span class="nm">'+(it.fv?'<span class="hs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>':'')+esc(it.n)+'</span>'+(it.p!=null?'<span class="pr">'+f1(it.p)+' tr</span>':'')+(it.rt?'<span class="stc">★ '+it.rt+'</span>':'<span class="stc no">☆</span>')+'<svg class="ic cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'+(sub.length?'<span class="sub">'+sub.join("")+'</span>':'')+'</summary><div class="sxb">';
+  var h='<details class="sx cp'+(it.fv?' fv':'')+'" data-id="'+esc(it.id)+'"'+(sxOpen[it.id]?' open':'')+' style="--c:var(--s-'+it.st+');--bg2:var(--b-'+it.st+')"><summary class="sxh"><span class="nm">'+(it.fv?'<span class="hs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>':'')+esc(it.n)+'</span>'+apqH(it)+(it.p!=null?'<span class="pr">'+f1(it.p)+' tr</span>':'')+(it.rt?'<span class="stc">★ '+it.rt+'</span>':'<span class="stc no">☆</span>')+'<svg class="ic cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'+(sub.length?'<span class="sub">'+sub.join("")+'</span>':'')+'</summary><div class="sxb">';
   if(it.a)h+='<p class="addr" style="margin:8px 0 0">'+esc(it.a)+'</p>';
   h+='<dl><dt>Trạng thái</dt><dd><span class="pill">'+esc(stName(it.st))+'</span></dd><dt>Khu vực</dt><dd>'+(area?esc(area):"–")+'</dd><dt>Phường</dt><dd>'+(ward?esc(ward):"–")+'</dd>'+(it.tw?'<dt>Tòa</dt><dd>'+esc(it.tw)+'</dd>':'')+'<dt>Điểm</dt><dd>'+starsH(it.rt)+'</dd>';
   h+='<dt>Giá</dt><dd>'+(it.p!=null?f1(it.p)+" triệu/tháng":"–")+'</dd>';
