@@ -336,7 +336,8 @@ function init(nt){
   if(nv.v!==KV){skew(nv.v);return}
   N=nv;inited=true;mkBtn();document.addEventListener("click",onQuick,true)}
 
-window.Ap={v:KV,quick:quick,init:init,open:open,close:close,sync:sync,audit:audit,repair:repair,fromVd:fromVd,guard:guard};
+function has(it){try{return getAp(it).some(function(a){return a.s==="w"&&okD(a.d)})}catch(e){return false}}
+window.Ap={v:KV,has:has,quick:quick,init:init,open:open,close:close,sync:sync,audit:audit,repair:repair,fromVd:fromVd,guard:guard};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){init()});
 else init();
 })();
