@@ -292,7 +292,7 @@ function iwCkUrls(it){var o=[];segArr(it,"v").concat(segArr(it,"h")).slice(0,12)
 function iwCkNow(it){if(it)iwCkUrls(it).forEach(iwNow)}
 function iwNow(u){if(!u||IW.seen[u])return;IW.seen[u]=1;var im=new Image();im.decoding="async";im.onerror=function(){delete IW.seen[u]};im.src=u}
 function iwIntent(it){IW.eng[it.id]=1;iwUrls(it,2).forEach(iwNow)}
-function iwGal(g,i){var c=g.children;[i+1,i+2,i-1].forEach(function(k){if(k<0||k>=c.length)return;var u=c[k].getAttribute&&c[k].getAttribute("src");if(u&&u.indexOf("https://lh3.")===0)iwNow(u)})}
+function iwGal(g,i){var c=g&&g.children;i=+i;if(!c||i!==i)return;[i+1,i+2,i-1].forEach(function(k){if(k<0||k>=c.length||!c[k])return;var u=c[k].getAttribute&&c[k].getAttribute("src");if(u&&u.indexOf("https://lh3.")===0)iwNow(u)})}
 function iwPre(e){
   var t=e.target;if(!t||!t.closest)return;
   var b=t.closest("[data-ck],[data-sck]");
