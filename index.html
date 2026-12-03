@@ -1185,7 +1185,7 @@ $("fft").onclick=function(){ftToggle("fft",$("pgList"))};
 $("mft").onclick=function(){ftToggle("mft",$("sdet"))};
 var dataRev=1,listUiRev=1,tabCntRev=-1,tabCntF=0,tabCntR=0,listRenderedKey="",activeListTab="list",SUB_DOM={list:null,fav:null,real:null};
 function render(){
-  if(window.Dup&&$("dupd")&&$("dupd").open)Dup.sync();if(window.Ap&&$("apd")&&$("apd").open)Ap.sync();
+  if(window.Dup&&$("dupd")&&$("dupd").open)Dup.sync();if(window.Ap&&$("apd")&&$("apd").open)Ap.sync();if(window.Ap&&Ap.clean)Ap.clean();
   if(tab==="sum")renderSum();
   if(tabCntRev!==dataRev){
     var nfv=0,nre=0;

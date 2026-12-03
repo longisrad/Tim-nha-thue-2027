@@ -114,7 +114,7 @@ function draw(){
 
 function save(it,arr,st,back){
   var o=Object.assign({},it,{ap:arr}),nx=arr.filter(function(a){return a.s==="w"}).sort(function(a,b){return(a.d+(a.h||"99"))<(b.d+(b.h||"99"))?-1:1})[0];
-  if(nx)o.vd=nx.d;else if(!arr.length)o.vd="";
+  o.vd=nx?nx.d:"";
   if(back)o.st=back;
   if(st&&(o.st==="new"||(st==="seen"&&o.st==="contact")))o.st=st;
   if(st==="contact"&&!o.lh)o.lh=today();
@@ -336,8 +336,16 @@ function init(nt){
   if(nv.v!==KV){skew(nv.v);return}
   N=nv;inited=true;mkBtn();document.addEventListener("click",onQuick,true)}
 
+/* Dọn "ngày hẹn xem" dư: căn đã có lịch hẹn nhưng không còn lịch chờ nào mà vẫn giữ ngày cũ thì xóa ngày đó (mỗi căn chỉ thử một lần mỗi phiên) */
+var cleaned={};
+function clean(){
+  if(!inited||!N||!N.canW())return;
+  N.items().forEach(function(it){
+    if(!it||!it.vd||cleaned[it.id]||!(arrOf(it)||[]).length)return;
+    if(has(it))return;
+    cleaned[it.id]=1;var p=N.persist(Object.assign({},it,{vd:""}));if(p&&p.catch)p.catch(function(){})})}
 function has(it){try{return getAp(it).some(function(a){return a.s==="w"&&okD(a.d)})}catch(e){return false}}
-window.Ap={v:KV,has:has,quick:quick,init:init,open:open,close:close,sync:sync,audit:audit,repair:repair,fromVd:fromVd,guard:guard};
+window.Ap={v:KV,clean:clean,has:has,quick:quick,init:init,open:open,close:close,sync:sync,audit:audit,repair:repair,fromVd:fromVd,guard:guard};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){init()});
 else init();
 })();
