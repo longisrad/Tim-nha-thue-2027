@@ -1,0 +1,11 @@
+node_modules/
+www/
+dist/
+android/
+models/
+*.apk
+*.apk.sha256
+*.jks
+*.keystore
+.env
+.DS_Store

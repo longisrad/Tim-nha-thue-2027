@@ -1,0 +1,21 @@
+{
+  "appId": "io.github.longisrad.timnhathue",
+  "appName": "Tìm nhà thuê",
+  "webDir": "www",
+  "backgroundColor": "#eef1ee",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "loggingBehavior": "none"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#eef1ee",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    }
+  }
+}
