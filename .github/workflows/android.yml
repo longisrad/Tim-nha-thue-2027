@@ -19,11 +19,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # Kiểm tra khóa ký ngay từ đầu: thiếu thì dừng liền, khỏi chờ build ~10 phút rồi mới báo lỗi.
+      - name: Kiểm tra khóa ký APK
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Thiếu secret ký APK (RELEASE_KEYSTORE_B64, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD). Xem hướng dẫn tạo khóa."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            package.json
+            package-lock.json
 
       - uses: actions/setup-java@v4
         with:
@@ -45,7 +62,14 @@ jobs:
       - name: Cài gói
         # Có package-lock.json (nên commit) thì cài đúng phiên bản đã khóa, build lặp lại được.
         run: |
-          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund || npm install --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+      # Mô hình ~100 MB: lưu cache để các lần build sau không tải lại từ HuggingFace (đổi scripts/fetch-model.sh thì tải mới).
+      - name: Khôi phục mô hình DINOv3
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: dino-${{ hashFiles('scripts/fetch-model.sh') }}
 
       - name: Tải mô hình DINOv3 (nhúng sẵn, dùng offline)
         # Lỗi mạng ở bước này không chặn build: app sẽ tự tải mô hình từ HuggingFace như trước.
@@ -167,19 +191,27 @@ jobs:
           print(java)
           PY
 
-      - name: Đồng bộ
-        run: npx cap sync android
+      - name: Chép web vào project Android
+        # Plugin đã được cài lúc "cap add"; ở đây chỉ cần chép lại www (có version.json mới), nhanh hơn "cap sync".
+        run: npx cap copy android
 
       - name: Build APK release (chưa ký)
         working-directory: android
         run: |
           for i in 1 2 3 4; do
-            ./gradlew assembleRelease --no-daemon && exit 0
+            ./gradlew assembleRelease --no-daemon --parallel --console=plain && exit 0
             echo "::warning::Build lần $i lỗi (thường do Maven Central giới hạn tải, mã 429). Chờ rồi thử lại, thư viện đã tải được giữ nguyên."
             sleep $((i * 60))
           done
           echo "::error::Build lỗi sau 4 lần thử"
           exit 1
+
+      - name: Dọn bộ nhớ đệm Gradle (file khóa, tạm) trước khi lưu
+        if: always()
+        run: |
+          rm -f ~/.gradle/caches/modules-2/modules-2.lock ~/.gradle/caches/*/gc.properties || true
+          rm -rf ~/.gradle/caches/*/fileHashes ~/.gradle/caches/journal-1 ~/.gradle/caches/*/plugin-resolution || true
+          du -sh ~/.gradle/caches ~/.gradle/wrapper 2>/dev/null || true
 
       - name: Lưu bộ nhớ đệm Gradle
         if: always()
@@ -198,10 +230,6 @@ jobs:
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-            echo "::error::Thiếu secret ký APK (RELEASE_KEYSTORE_B64, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD). Xem hướng dẫn tạo khóa."
-            exit 1
-          fi
           TAG="${{ steps.ver.outputs.tag }}"
           APK="Tim-nha-thue-${TAG}.apk"
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -221,6 +249,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Tim-nha-thue-${{ steps.v.outputs.tag }}
+          retention-days: 7        # bản chính thức đã nằm trong Release, bản này chỉ để dự phòng
+          compression-level: 0     # APK đã nén sẵn, nén lại chỉ tốn thời gian
           path: |
             ${{ steps.v.outputs.apk }}
             ${{ steps.v.outputs.apk }}.sha256
