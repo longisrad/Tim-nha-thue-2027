@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const crypto = require('crypto');
 
 const args = process.argv.slice(2);
 const OUT = args.find(a => !a.startsWith('--')) || 'dist';
@@ -112,6 +113,15 @@ sw = swap(sw, "const DUP = './dup.js';\nconst IMGJS = './img.js';\nconst CKJS = 
 sw = swap(sw, '  DUP,\n  IMGJS,\n  CKJS,\n  BKJS,\n  APJS,\n', '  APPJS,\n', 'SHELL_FILES trong sw.js');
 sw = swap(sw, 'var APP_FILES = [INDEX, DUP, IMGJS, CKJS, BKJS, APJS, DBGJS];', 'var APP_FILES = [INDEX, APPJS, DBGJS];', 'APP_FILES trong sw.js');
 if (/\b(DUP|IMGJS|CKJS|BKJS|APJS)\b/.test(sw)) fail('sw.js còn tham chiếu file cũ sau khi sửa');
+// VERSION của sw.js tự đổi khi font/icon/manifest đổi (trước đây phải nhớ tăng tay): gắn thêm 8 ký tự băm nội dung các file đó.
+{
+  const h = crypto.createHash('sha1');
+  const walk = p => { if (!fs.existsSync(p)) return; if (fs.statSync(p).isDirectory()) fs.readdirSync(p).sort().forEach(n => walk(path.join(p, n))); else h.update(p).update(fs.readFileSync(p)); };
+  ['manifest.webmanifest', 'icons', 'fonts'].forEach(walk);
+  const m = /const VERSION = '([^']+)';/.exec(sw);
+  if (!m) fail('Không thấy const VERSION trong sw.js');
+  sw = swap(sw, m[0], "const VERSION = '" + m[1].replace(/-[0-9a-f]{8}$/, '') + '-' + h.digest('hex').slice(0, 8) + "';", 'VERSION trong sw.js');
+}
 write('sw.js', sw);
 
 // ---------- 4. dbg.js: danh sách file để đo ----------
@@ -121,7 +131,7 @@ write('dbg.js', dbg);
 
 // ---------- 5. file tĩnh ----------
 for (const f of COPY_FILES) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(OUT, f));
-for (const d of COPY_DIRS) if (fs.existsSync(d)) fs.cpSync(d, path.join(OUT, d), { recursive: true });
+for (const d of COPY_DIRS) if (fs.existsSync(d)) fs.cpSync(d, path.join(OUT, d), { recursive: true, filter: s => !path.basename(s).startsWith('.tmp-') });
 
 // ---------- 6. kiểm tra: mọi <script src> / <link href> nội bộ phải có trong thư mục đầu ra ----------
 const refs = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)=["']([^"':#?]+)["']/g)].map(m => m[1]);

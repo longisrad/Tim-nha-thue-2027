@@ -16,7 +16,7 @@ rm -rf "$TMP"; mkdir -p "$TMP/files"
 trap 'rm -rf "$TMP"' EXIT
 
 # Lấy danh sách file thật của repo rồi lọc, khỏi phải ghi cứng tên file
-curl -fsSL --retry 4 --retry-delay 3 "$HF/api/models/$ID" -o "$TMP/info.json"
+curl -fsSL --retry 4 --retry-delay 3 "$HF/api/models/$ID?blobs=true" -o "$TMP/info.json"
 node -e 'JSON.parse(require("fs").readFileSync(process.argv[1]))' "$TMP/info.json" 2>/dev/null || { echo "::error::HuggingFace API không trả về JSON cho $ID (repo riêng tư, bị đổi tên hoặc đang lỗi?)"; exit 1; }
 FILES=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).siblings.map(s=>s.rfilename).join("\n"))' "$TMP/info.json" \
   | grep -E '^(config\.json|preprocessor_config\.json|LICENSE(\.md|\.txt)?|onnx/model(_fp16)?\.onnx(_data)?)$' || true)
@@ -25,12 +25,20 @@ for need in config.json onnx/model.onnx; do
   echo "$FILES" | grep -qx "$need" || { echo "::error::Repo $ID không có $need"; exit 1; }
 done
 
+# Kích thước chuẩn của từng file theo HuggingFace (có thì đối chiếu, không có thì chỉ kiểm file không rỗng)
+node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(r.siblings.map(s=>s.rfilename+"\t"+(s.size||0)).join("\n"))' "$TMP/info.json" > "$TMP/sizes.txt"
+
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   mkdir -p "$TMP/files/$(dirname "$f")"
   echo "Tải $f"
   curl -fsSL --retry 4 --retry-delay 5 --connect-timeout 20 "$HF/$ID/resolve/main/$f" -o "$TMP/files/$f"
   [ -s "$TMP/files/$f" ] || { echo "::error::$f tải về bị rỗng"; exit 1; }
+  want=$(awk -F'\t' -v f="$f" '$1==f{print $2}' "$TMP/sizes.txt")
+  got=$(stat -c %s "$TMP/files/$f")
+  if [ -n "$want" ] && [ "$want" -gt 0 ] && [ "$want" != "$got" ]; then
+    echo "::error::$f tải về $got byte, HuggingFace báo $want byte (tải hỏng/thiếu)"; exit 1
+  fi
 done <<< "$FILES"
 
 # Kiểm tra trước khi nhận: config phải là JSON, onnx không được là trang lỗi nhỏ xíu
