@@ -19,7 +19,7 @@ var shrinkQ=Promise.resolve();
 function shrink(file){
   var p=shrinkQ.then(function(){return new Promise(function(res){
     var url=URL.createObjectURL(file),im=new Image();
-    function clean(out){im.onload=im.onerror=null;try{im.src=""}catch(x){}URL.revokeObjectURL(url);res(out)}
+    function clean(out){im.onload=im.onerror=null;try{im.src="data:image/gif;base64,R0lGODlhAQABAAAAACw="}catch(x){}URL.revokeObjectURL(url);res(out)}   /* ảnh 1px thay cho src="": giải phóng ảnh lớn mà không bắn sự kiện lỗi ảnh (src rỗng làm trình duyệt báo lỗi "undefined") */
     im.onload=function(){try{
       var k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");
       c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
@@ -59,7 +59,7 @@ function tileNew(ld){
   var d=document.createElement("div"),im=document.createElement("img");
   im.decoding="async";if(ld)im.className="ld ld0";   // ld ld0: ô được giữ lại nên không chạy hiệu ứng hiện dần
   /* retryImg thử tối đa 3 nguồn Drive; hết lượt vẫn lỗi thì đánh dấu đỏ để bấm × xóa */
-  im.addEventListener("error",function(){var u=im.getAttribute("src")||"";if((+im.dataset.rt||0)>=3&&u&&u.indexOf("data:")!==0&&u.indexOf("blob:")!==0)d.classList.add("er2")});
+  im.addEventListener("error",function(){var u=im.getAttribute("src")||"";if((+im.dataset.rt||0)>=RT_MAX&&u&&u.indexOf("data:")!==0&&u.indexOf("blob:")!==0)d.classList.add("er2")});
   im.addEventListener("load",function(){d.classList.remove("er2")});
   d.appendChild(im);return d}
 /* o: {box, st:{els,nm}, want:[{k,id,src,big,i,up,er}], rm: tên thuộc tính nút ×, ld, alt, big, canW}
@@ -117,18 +117,26 @@ function upload(o){
   }}),o.par||3)}
 
 /* ---------- Hiện ảnh mượt & tự thử lại nguồn Drive khác khi lỗi ---------- */
+/* Ảnh vừa tải lên Drive đôi khi chưa có bản thu nhỏ ngay: thử lại tối đa 6 lần, giãn dần (0,8 → 12 giây), đổi luân phiên 3 nguồn và thêm tham số chống cache */
+var RT_MAX=6,RT_WAIT=[800,1600,3000,5000,8000,12000];
 function retryImg(t){
   if(!t||t.tagName!=="IMG")return;
   var s=t.getAttribute("src")||"",m=s.match(/lh3\.googleusercontent\.com\/d\/([^=?&]+)=w(\d+)/);
-  var n=+t.dataset.rt||0;if(n>=3)return;t.dataset.rt=n+1;
+  var n=+t.dataset.rt||0;if(n>=RT_MAX)return;t.dataset.rt=n+1;
   var id=m?m[1]:(s.match(/[?&]id=([^&]+)/)||[])[1],w=m?m[2]:((s.match(/sz=w(\d+)/)||[])[1]||"500");
   if(!id)return;
+  var bust=n>2?"&r="+Date.now():"";
   var alt=[
-    "https://drive.google.com/thumbnail?id="+id+"&sz=w"+w,
-    "https://drive.google.com/uc?export=view&id="+id,
+    "https://drive.google.com/thumbnail?id="+id+"&sz=w"+w+bust,
+    "https://drive.google.com/uc?export=view&id="+id+bust,
     "https://lh3.googleusercontent.com/d/"+id+"=w"+w+"?r="+Date.now()
-  ][n];
-  setTimeout(function(){t.src=alt},400*(n+1))}
+  ][n%3];
+  setTimeout(function(){t.src=alt},RT_WAIT[n])}
+/* Chạm vào ô ảnh đỏ (đã hết lượt tự thử lại) để thử tải lại, không cần xóa rồi tải lên lại */
+document.addEventListener("click",function(e){
+  var t=e.target;if(!t||t.tagName!=="IMG"||!t.parentNode||!t.parentNode.classList.contains("er2"))return;
+  e.preventDefault();e.stopPropagation();
+  t.parentNode.classList.remove("er2");t.removeAttribute("data-rt");retryImg(t)},true);
 function sweep(root){
   var imgs=(root||document).getElementsByTagName("img");
   for(var i=0;i<imgs.length;i++){var im=imgs[i];if(im.complete&&im.naturalWidth&&!im.classList.contains("ld"))im.classList.add("ld","ld0")}}
