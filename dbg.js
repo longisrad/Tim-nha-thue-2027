@@ -1,6 +1,6 @@
 /* dbg.js: tự kiểm tra sau khi các thành phần đã nạp xong + công cụ gỡ lỗi + tự động sửa lỗi hệ thống.
    Đã đối chiếu chuẩn xác với kiến trúc sw.js (v51, cơ chế next-* -> promote), index.html (IDBM, NK, NI, NT, NP, NB),
-   dup.js (dhc12/dpm7 theo hậu tố cấu hình, ALGO_VER=6 CSLS + Patch MaxSim, DINOv3 lib-v1, Dup.retire), ck.js, img.js, ap.js (lịch hẹn xem), bk.js và manifest.webmanifest.
+   dup.js (dhc12/dpm7 theo hậu tố cấu hình, ALGO_VER=10 CSLS + Patch MaxSim, DINOv3 lib-v1, Dup.retire), ck.js, img.js, ap.js (lịch hẹn xem), bk.js và manifest.webmanifest.
    - Chạy ngầm ~3 giây sau khi trang tải xong, không hiện gì khi mọi thứ ổn (chỉ có nút ⚠ nhỏ khi có lỗi nghiêm trọng).
    - Thanh cảnh báo trên màn hình (#dbgw): hiện ngay các lỗi nghiêm trọng của bộ kiểm tra và lỗi chạy thực tế (error/promise/load) để xác nhận;
      bấm Chi tiết để mở bảng kiểm tra, Chép để sao chép, × để ẩn. Thử nhanh: Dbg.test() hoặc mở trang với ?dbgtest=1.
