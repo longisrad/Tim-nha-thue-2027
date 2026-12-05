@@ -80,6 +80,8 @@ input,select,textarea{width:100%;background:var(--surface);border:1px solid var(
 textarea{min-height:64px;resize:vertical}
 @supports (-webkit-touch-callout:none){input,select,textarea,.bar input,.flt select,.flt input{font-size:16px}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Chạm/mở dialog thì không hiện viền focus (dialog tự focus nút đóng đầu tiên, nhất là lúc vừa khởi động app). Chỉ hiện khi người dùng bấm phím Tab. */
+html:not(.kb) :focus-visible{outline:0}
 button,.chip,.tab,.ab,.btn,summary{touch-action:manipulation}
 label{font-size:var(--fs-s);font-weight:600;color:var(--mute);display:block;margin-bottom:3px}
 .wrap{max-width:640px;margin:0 auto;padding:var(--sp-3) 14px 96px}
@@ -2134,6 +2136,7 @@ if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){var regSw
     var c=navigator.serviceWorker.controller;
     if(document.hidden||!c||navigator.onLine===false||Date.now()-lastChk<600000)return;
     lastChk=Date.now();try{c.postMessage({type:"check"})}catch(e){}})}
+document.addEventListener("keydown",function(e){if(e.key==="Tab")document.documentElement.classList.add("kb")},true);document.addEventListener("pointerdown",function(){document.documentElement.classList.remove("kb")},true);
 document.addEventListener("focusin",function(e){var t=e.target;if(!t||!t.closest||!t.closest("dialog"))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;setTimeout(function(){if(!document.body.contains(t))return;try{t.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}},350)});
 (function(){
   if(!CAP)return;
