@@ -118,8 +118,11 @@ jobs:
       - name: Splash icon nét (Android 12+)
         run: |
           RES=android/app/src/main/res
-          mkdir -p "$RES/drawable-nodpi"
+          mkdir -p "$RES/drawable-nodpi" "$RES/values-night"
           cp android-res/splash_icon.png "$RES/drawable-nodpi/splash_icon.png"
+          # Màu nền splash trùng --bg của app: sáng #eef1ee, tối #121a17 (đổi theo chế độ tối của máy)
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_bg">#eef1ee</color>\n</resources>\n' > "$RES/values/splash_colors.xml"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_bg">#121a17</color>\n</resources>\n' > "$RES/values-night/splash_colors.xml"
           python3 - <<'PY'
           import re, sys
           p = 'android/app/src/main/res/values/styles.xml'
@@ -132,8 +135,12 @@ jobs:
           add = ''
           if 'windowSplashScreenAnimatedIcon' not in body:
               add += '\n        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>'
-          if 'windowSplashScreenBackground' not in body:
-              add += '\n        <item name="windowSplashScreenBackground">#0C1C30</item>'
+          if 'windowSplashScreenBackground' in body:
+              body2 = re.sub(r'(<item name="windowSplashScreenBackground">)[^<]*(</item>)', r'\1@color/splash_bg\2', body)
+              s = s[:m.start(2)] + body2 + s[m.end(2):]
+              m = re.search(r'(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)(.*?)(</style>)', s, re.S)
+          else:
+              add += '\n        <item name="windowSplashScreenBackground">@color/splash_bg</item>'
           s = s[:m.end(2)] + add + '\n    ' + s[m.end(2):]
           open(p, 'w', encoding='utf-8').write(s)
           PY
