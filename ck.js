@@ -106,7 +106,7 @@ function renderCk(full){
 }
 function syncUi(){
   if(!K)return;
-  var bBusy=(S.upN||0)>0||S.upQ.length>0,sBusy=!!(S.dirty||(S.saveN||0)>0);
+  var bBusy=(S.upN||0)>0||S.upQ.length>0,sBusy=(S.saveN||0)>0;   /* chỉ khóa nút Đóng khi đang gửi lên máy chủ; còn chờ gộp thay đổi (dirty) thì bấm Đóng sẽ lưu ngay, khỏi đợi hết thời gian chờ */
   var lock=!!(K.canW&&(bBusy||sBusy));
   var lblTop=bBusy?"Đang tải ảnh…":sBusy?"Đang lưu…":"Đóng";
   var lblBot=bBusy?"⏳ Đang tải ảnh…":sBusy?"⏳ Đang lưu…":"Đóng checklist";
@@ -127,7 +127,7 @@ function syncUi(){
     else st.style.cursor="";
   }
 }
-function ckSave(){S.dirty=true;S.err=false;clearTimeout(S.t);S.t=setTimeout(ckFlush,900);syncUi()}
+function ckSave(){S.dirty=true;S.err=false;clearTimeout(S.t);S.t=setTimeout(ckFlush,500);syncUi()}
 function ckPersist(id,base,x){
   var o=Object.assign({},base,{ck:ckLiteOf(x.s,base.ck&&base.ck.h),rt:x.rt,pr:x.pr,co:x.co});
   return persist(o,x.s).then(function(d){if(d&&d.ch&&d.ch[id]){S.c[id]={h:d.ch[id],ck:x.s};S.a[id]=Date.now();ckcSave()}return d})}
