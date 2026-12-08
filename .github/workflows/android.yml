@@ -183,6 +183,8 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  // Không nhân thêm theo cỡ chữ hệ thống (Cài đặt > Cỡ chữ): chữ trong app giữ đúng cỡ đã thiết kế như bản PWA
+                  getBridge().getWebView().getSettings().setTextZoom(100);
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                       ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
                           @Override
