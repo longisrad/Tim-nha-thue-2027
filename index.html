@@ -644,10 +644,10 @@ body::before{background:var(--glass-tab);-webkit-mask-image:linear-gradient(#000
   dialog .dvbar,dialog .foot,dialog .dpan-h,dialog#dbgd .dbgst{background:var(--tabfill);-webkit-backdrop-filter:none;backdrop-filter:none}
   dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #lb::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
-  html:has(#lb[open]) #dv::backdrop{opacity:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
-html:has(#lb[open]) #dv{visibility:hidden}
-html:has(#lb[open]) #dv .dvmap{visibility:hidden}
+/* Mở ảnh to từ chi tiết căn: giữ nền mờ của #dv và chỉ ẩn #dv sau khi lớp nền tối của #lb đã hiện đủ (.22s), để không lộ trang chủ phía sau làm nháy */
+html:has(#lb[open]) #dv{visibility:hidden;transition:visibility 0s linear .22s}
+html:has(#lb[open]) #dv .dvmap{visibility:hidden;transition:visibility 0s linear .22s}
 @media (prefers-reduced-transparency:reduce){.tabs{margin:0 -14px var(--sp-2);padding:4px 14px 12px;top:var(--top);border:0;border-radius:0;box-shadow:none}}
 
 /* Viền trong hộp thoại (ô nhập, thẻ, nút, chip, khung hộp thoại; cả dup.js / dbg.js vì chúng nằm trong dialog) đậm hơn phần còn lại của trang.
@@ -2130,12 +2130,15 @@ if("serviceWorker" in navigator&&/^https?:$/i.test(location.protocol)){var regSw
     if(!updT)updT=setInterval(updTry,5000);
     updTry()});
   $("upd").onclick=function(){location.reload()};
-  /* Quay lại app (đã mở sẵn từ lâu) thì hỏi service worker có bản mới không, tối đa 10 phút một lần; có thì hiện nút "Có bản mới" */
+  /* Quay lại app (đã mở sẵn từ lâu) thì hỏi service worker có bản mới không, tối đa 1 phút một lần, và 5 phút một lần khi app đang mở; có thì hiện nút "Có bản mới" */
   var lastChk=0;
-  document.addEventListener("visibilitychange",function(){
+  function askUpd(){
     var c=navigator.serviceWorker.controller;
-    if(document.hidden||!c||navigator.onLine===false||Date.now()-lastChk<600000)return;
-    lastChk=Date.now();try{c.postMessage({type:"check"})}catch(e){}})}
+    if(document.hidden||!c||navigator.onLine===false||Date.now()-lastChk<60000)return;
+    lastChk=Date.now();try{c.postMessage({type:"check"})}catch(e){}}
+  document.addEventListener("visibilitychange",askUpd);
+  window.addEventListener("online",askUpd);
+  setInterval(askUpd,300000)}
 document.addEventListener("keydown",function(e){if(e.key==="Tab")document.documentElement.classList.add("kb")},true);document.addEventListener("pointerdown",function(){document.documentElement.classList.remove("kb")},true);
 document.addEventListener("focusin",function(e){var t=e.target;if(!t||!t.closest||!t.closest("dialog"))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;setTimeout(function(){if(!document.body.contains(t))return;try{t.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}},350)});
 (function(){
