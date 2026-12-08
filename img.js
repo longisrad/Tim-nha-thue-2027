@@ -186,7 +186,8 @@ function lbAnim(k){var el=G("lbi");el.classList.remove("a-open","a-next","a-prev
 function lbShow(kind){lbzReset();var im=lbL[lbI],big=im.dataset.big||im.src,el=G("lbi"),lb=G("lb"),t=++lbT;
   el.removeAttribute("data-rt");   // cho phép retryImg thử lại từ đầu với ảnh mới
   G("lbc").textContent=(lbI+1)+" / "+lbL.length;lb.classList.toggle("single",lbL.length<2);
-  if(pDone[big]){el.src=big;lb.classList.remove("busy");lbAnim(kind)}
+  /* Ảnh đang hiện ở ngoài (chi tiết căn dùng cùng link ảnh lớn) đã tải xong sẵn: mở ngay, không ẩn ảnh chờ tải lại nên không bị nháy */
+  if(pDone[big]||(im.complete&&im.naturalWidth>0&&(im.currentSrc||im.src)===big&&(pDone[big]=1))){el.src=big;lb.classList.remove("busy");lbAnim(kind)}
   else{var lo=im.currentSrc||im.src;
     if(lo&&lo!==big){lb.classList.remove("busy");el.src=lo;lbAnim(kind);pPre(big,function(ok){if(t===lbT&&ok)el.src=big})}   // lỗi thì giữ bản nhỏ đang hiện
     else{lb.classList.add("busy");lbAnim("");pPre(big,function(ok){if(t===lbT){el.src=big;lb.classList.remove("busy");lbAnim(kind)}})}}   // ok=false: vẫn gán src để retryImg đổi nguồn Drive khác
